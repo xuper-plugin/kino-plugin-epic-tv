@@ -1,7 +1,7 @@
 // ES/EN chrome strings. Sport-row titles come from Epic's data and are never translated.
-const T = {
-  es: { liveNow: "En vivo ahora", upcoming: "Próximos", channelsByCountry: "Canales por país", retry: "Reintentar", loading: "Cargando…", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda." },
-  en: { liveNow: "Live now", upcoming: "Upcoming", channelsByCountry: "Channels by country", retry: "Retry", loading: "Loading…", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda." },
+export const T = {
+  es: { liveNow: "En vivo ahora", upcoming: "Próximos", channelsByCountry: "Canales por país", retry: "Reintentar", loading: "Cargando…", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atrás" },
+  en: { liveNow: "Live now", upcoming: "Upcoming", channelsByCountry: "Channels by country", retry: "Retry", loading: "Loading…", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back" },
 };
 export const isEs = () => !/^en/i.test(String(kino.lang || ""));
 export const t = (key) => T[isEs() ? "es" : "en"][key] ?? key;

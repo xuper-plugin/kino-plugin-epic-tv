@@ -334,8 +334,8 @@ async function resolveChannel(ref, deps = {}) {
 
 // src/i18n.js
 var T = {
-  es: { liveNow: "En vivo ahora", upcoming: "Pr\xF3ximos", channelsByCountry: "Canales por pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda." },
-  en: { liveNow: "Live now", upcoming: "Upcoming", channelsByCountry: "Channels by country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda." }
+  es: { liveNow: "En vivo ahora", upcoming: "Pr\xF3ximos", channelsByCountry: "Canales por pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atr\xE1s" },
+  en: { liveNow: "Live now", upcoming: "Upcoming", channelsByCountry: "Channels by country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back" }
 };
 var isEs = () => !/^en/i.test(String(kino.lang || ""));
 var t = (key) => T[isEs() ? "es" : "en"][key] ?? key;
@@ -353,7 +353,7 @@ function shell(body, root = {}) {
       mergeWithKinoBar: true,
       dense: true,
       divider: false,
-      leading: { type: "IconButton", key: "close", icon: "arrow_back", labelText: "Atr\xE1s", labelTextEn: "Back", onPressed: { go: { close: true } } },
+      leading: { type: "IconButton", key: "close", icon: "arrow_back", labelText: T.es.back, labelTextEn: T.en.back, onPressed: { go: { close: true } } },
       title: { type: "Text", key: "wordmark", text: BRAND.name, style: "h5", bold: true, color: "primary" }
     },
     body: { type: "SingleChildScrollView", key: "home-scroll", flex: 1, children: [
