@@ -271,17 +271,21 @@ function options(src) {
   }
   return out;
 }
+var MAX_TRIES = 6;
 async function resolvePlay(opts, resolveFn = resolve) {
-  const out = [];
+  let lastErr;
+  let tries = 0;
   for (const o of opts || []) {
+    if (tries++ >= MAX_TRIES) break;
     try {
       const r = await resolveFn(o.embed);
-      if (r && r.stream) out.push({ url: r.stream, label: o.label, headers: { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB } });
-    } catch {
+      if (r && r.stream) return [{ url: r.stream, label: o.label, headers: { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB } }];
+    } catch (e) {
+      lastErr = e;
+      if (e && /\b429\b/.test(String(e.message))) break;
     }
   }
-  if (!out.length) throw new Error("No playable source: no option resolved to a stream");
-  return out;
+  throw new Error("No playable source: no option resolved to a stream" + (lastErr ? " (" + lastErr.message + ")" : ""));
 }
 function toStream(list) {
   if (!list || !list.length) throw new Error("No playable source");

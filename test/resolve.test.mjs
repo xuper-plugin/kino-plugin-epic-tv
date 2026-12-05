@@ -21,16 +21,25 @@ test("options: channel = url then respaldos; empty -> []", () => {
 
 const three = ["e1", "e2", "e3"].map((embed, i) => ({ n: i + 1, label: "Opción " + (i + 1), embed }));
 
-test("resolvePlay skips failures, keeps order, sets headers", async () => {
+test("resolvePlay skips failures, returns the first that resolves with headers", async () => {
+  const seen = [];
   const fake = async (e) => {
+    seen.push(e);
     if (e === "e1") throw new Error("boom");
     return { stream: e + ".m3u8", ref: "http://r/" + e };
   };
   const s = await resolvePlay(three, fake);
   assert.deepEqual(s, [
     { url: "e2.m3u8", label: "Opción 2", headers: { Referer: "http://r/e2", "User-Agent": UA_WEB } },
-    { url: "e3.m3u8", label: "Opción 3", headers: { Referer: "http://r/e3", "User-Agent": UA_WEB } },
   ]);
+  assert.deepEqual(seen, ["e1", "e2"]); // stops once it has a stream; never tries e3
+});
+
+test("resolvePlay aborts on 429 instead of hammering the rest", async () => {
+  const seen = [];
+  const fake = async (e) => { seen.push(e); throw new Error("Epic /resolve: HTTP 429"); };
+  await assert.rejects(resolvePlay(three, fake), /429/);
+  assert.deepEqual(seen, ["e1"]); // one 429 stops the loop
 });
 
 test("resolvePlay throws when none resolve", async () => {

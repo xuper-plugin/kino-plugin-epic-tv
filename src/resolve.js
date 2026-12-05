@@ -24,17 +24,25 @@ export function options(src) {
   return out;
 }
 
-// resolveFn is injectable for tests.
+// Epic rate-limits (429) after a dozen quick requests, so resolve options one at a time and
+// return the FIRST that yields a stream (like the Python client's play()), instead of pre-resolving
+// every backup. Stop on a 429 (more requests would also be refused), and cap attempts so a dead
+// event with many sources can't storm the server.
+const MAX_TRIES = 6;
 export async function resolvePlay(opts, resolveFn = resolve) {
-  const out = [];
+  let lastErr;
+  let tries = 0;
   for (const o of opts || []) {
+    if (tries++ >= MAX_TRIES) break;
     try {
       const r = await resolveFn(o.embed);
-      if (r && r.stream) out.push({ url: r.stream, label: o.label, headers: { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB } });
-    } catch {}
+      if (r && r.stream) return [{ url: r.stream, label: o.label, headers: { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB } }];
+    } catch (e) {
+      lastErr = e;
+      if (e && /\b429\b/.test(String(e.message))) break;
+    }
   }
-  if (!out.length) throw new Error("No playable source: no option resolved to a stream");
-  return out;
+  throw new Error("No playable source: no option resolved to a stream" + (lastErr ? " (" + lastErr.message + ")" : ""));
 }
 
 /** Sources → Kino's KinoStream: the first plays, the rest are switchable alternatives. Throws if none. */
