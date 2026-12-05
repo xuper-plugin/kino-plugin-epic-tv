@@ -1,0 +1,38 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { options, resolvePlay, UA_WEB } from "../src/resolve.js";
+
+test("options: event = channels then cocinas, de-duplicated", () => {
+  const ev = {
+    channels: [{ name: "A", url: "e1" }, { name: "B", url: "e2" }],
+    cocinas: [{ fuente: "f", canales: [{ name: "C", url: "e2", marca: "m" }, { name: "D", url: "e3", marca: "m" }] }],
+  };
+  const o = options(ev);
+  assert.deepEqual(o.map((x) => [x.n, x.label, x.embed]), [[1, "Opción 1", "e1"], [2, "Opción 2", "e2"], [3, "Opción 3", "e3"]]);
+  assert.equal(o[2].meta.marca, "m");
+});
+
+test("options: channel = url then respaldos; empty -> []", () => {
+  const o = options({ url: "c1", respaldos: [{ fuente: "x", url: "c2" }, { url: "c1" }, {}] });
+  assert.deepEqual(o.map((x) => x.embed), ["c1", "c2"]);
+  assert.equal(o[1].meta.fuente, "x");
+  assert.deepEqual(options(null), []);
+});
+
+const three = ["e1", "e2", "e3"].map((embed, i) => ({ n: i + 1, label: "Opción " + (i + 1), embed }));
+
+test("resolvePlay skips failures, keeps order, sets headers", async () => {
+  const fake = async (e) => {
+    if (e === "e1") throw new Error("boom");
+    return { stream: e + ".m3u8", ref: "http://r/" + e };
+  };
+  const s = await resolvePlay(three, fake);
+  assert.deepEqual(s, [
+    { url: "e2.m3u8", label: "Opción 2", headers: { Referer: "http://r/e2", "User-Agent": UA_WEB } },
+    { url: "e3.m3u8", label: "Opción 3", headers: { Referer: "http://r/e3", "User-Agent": UA_WEB } },
+  ]);
+});
+
+test("resolvePlay throws when none resolve", async () => {
+  await assert.rejects(resolvePlay(three, async () => ({})), /No/);
+});
