@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { liveCategories, liveChannels, liveSearch, categories, browse, resolveChannel, chRef } from "../src/live.js";
 import * as plugin from "../src/plugin.js";
 import { home } from "../src/home.js";
+import { cif1, K } from "./helpers.mjs";
 
 const raw = readFileSync(new URL("./fixtures/canales.json", import.meta.url), "utf8");
 const fx = JSON.parse(raw);
@@ -70,7 +71,8 @@ test("plugin.resolve dispatches 'ch:<id>' to the channel path and a bare id to t
   const [c] = await liveChannels({ categoryId: "CO", cursor: null });
   kino.__queue.length = 0; kino.__calls.length = 0;
   kino.__queue.push({ body: raw }); // channel list
-  for (let i = 0; i < 10; i++) kino.__queue.push({ body: JSON.stringify({ stream: "s" + i + ".m3u8", ref: "http://r/" }) }); // /resolve
+  // /resolve is CIF1-encrypted (octet-stream), not plain JSON — queue encrypted bodies.
+  for (let i = 0; i < 10; i++) kino.__queue.push({ body: Buffer.from(cif1({ stream: "s" + i + ".m3u8", ref: "http://r/" }, K)) });
   const s = await plugin.resolve(chRef(c.id));
   assert.ok(s.url.endsWith(".m3u8"));
   assert.ok(Array.isArray(s.alternatives));

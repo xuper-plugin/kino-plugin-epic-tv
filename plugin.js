@@ -122,7 +122,6 @@ async function attempt(path) {
   if (resp.status === 401 || resp.status === 403) throw new AuthError("Epic " + path + ": HTTP " + resp.status);
   if (!resp.ok) throw new Error("Epic " + path + ": HTTP " + resp.status);
   try {
-    if (path.startsWith("/resolve")) return resp.json();
     const bytes = bytesOf(resp);
     return isCif1(bytes) ? await decryptCif1(bytes, kino.secret("epicKey")) : JSON.parse(utf8(bytes));
   } catch (e) {
