@@ -1,5 +1,6 @@
 import { crest } from "./art.js";
 import { t } from "../i18n.js";
+import { CH_OPEN } from "../nav.js";
 
 /** Tap = Kino's play of the event: it calls our resolve(ref) for the live stream list. */
 export const playGo = (e) => ({ go: { play: { ref: String(e.id), kind: "live", id: String(e.id), title: e.titulo } } });
@@ -22,8 +23,8 @@ export function rail(row) {
     { type: "SingleChildScrollView", key: "rowScroll-" + rk, direction: "horizontal", gap: 12, children: row.items.map((e) => eventCard(e, rk)) }] };
 }
 
-/** The entry that leads into Kino's Categorías: this plugin's channels by country. */
+/** The entry into the in-plugin channels-by-country section (CH_OPEN, handled by screenEvent). */
 export const channelsEntry = () => ({ type: "Row", key: "channelsEntry", gap: 12, padding: 16, radius: "medium", background: "surface", crossAxisAlignment: "center",
-  onTap: { go: { categories: true } }, children: [
+  onTap: { event: CH_OPEN }, children: [
     { type: "Icon", key: "channelsIcon", name: "list" },
     { type: "Text", key: "channelsTitle", style: "h5", bold: true, text: t("channelsByCountry") }] });

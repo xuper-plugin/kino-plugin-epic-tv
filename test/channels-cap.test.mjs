@@ -58,11 +58,11 @@ test("categories tiles + browse drill into a country's live items", async () => 
   assert.equal(page.items[0].ref, chRef(page.items[0].id));
 });
 
-test("plugin exports the capability and the home entry targets categories", () => {
+test("plugin exports the capability and the home entry opens the in-plugin channels section", () => {
   for (const k of ["liveCategories", "liveChannels", "liveSearch", "categories", "browse", "resolve"]) assert.equal(typeof plugin[k], "function");
   assert.equal(plugin.guide, undefined);
   const t = JSON.stringify(home({ state: { homeFailed: true } }));
-  assert.ok(t.includes("\"channelsEntry\"") && t.includes("\"categories\":true"));
+  assert.ok(t.includes("\"channelsEntry\"") && t.includes("\"chOpen\""));
   assert.ok(JSON.parse(readFileSync(new URL("../kino-plugin.json", import.meta.url), "utf8")).capabilities.includes("browse"));
 });
 

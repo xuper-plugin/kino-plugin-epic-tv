@@ -1,12 +1,15 @@
 import { loadAgenda as realLoad, heroEvent, rows } from "./data/agenda.js";
+import { categories as loadCountries, channelsOf } from "./data/channels.js";
 import { options, resolvePlay as realPlay, toStream } from "./resolve.js";
 import { t } from "./i18n.js";
 import { shell } from "./ui/shell.js";
 import { heroView, heroSkeleton } from "./ui/hero.js";
 import { rail, channelsEntry } from "./ui/rows.js";
+import { countriesView, countryView } from "./ui/channels.js";
+import { HOME_TICK, HOME_RETRY, CH_OPEN, CH_PICK, CH_COUNTRIES, CH_HOME } from "./nav.js";
 
-export const HOME_TICK = "homeTick"; // the timer event that loads the agenda
-export const HOME_RETRY = "homeRetry";
+export { HOME_TICK, HOME_RETRY } from "./nav.js"; // re-exported for plugin.js / tests
+
 const LOAD_MS = 1000; // Kino's shortest timer
 const REFRESH_MS = 300000; // refresh the agenda while the screen stays open (matches the agenda cache TTL)
 
@@ -14,13 +17,23 @@ const skeletons = () => [heroSkeleton(), ...[1, 2].map((n) => ({ type: "Column",
   { type: "Skeleton", key: "skelT" + n, shape: "line", width: 120 },
   { type: "Row", key: "skelR" + n, gap: 12, children: [1, 2, 3].map((i) => ({ type: "Skeleton", key: `sk${n}c${i}`, shape: "card", flex: 1 })) }] }))];
 
-/** PURE VIEW from `ctx.state` (Kino forbids data access in screen()); homeStep loads. */
+const errorBanner = (key, text, retry) => ({ type: "MaterialBanner", key, role: "error", text, action: { label: t("retry"), onTap: retry } });
+
+/** PURE VIEW from `ctx.state` (Kino forbids data access in screen()); the *Step handlers load. */
 export function home(ctx) {
   const state = (ctx && ctx.state) || {};
+  // In-plugin "Canales por país" section (no timer: the nav events load it).
+  if (state.view === "countries") {
+    return shell(state.chFailed ? [errorBanner("chFail", t("channelsFailed"), CH_OPEN)] : countriesView(state.countries || []), {}, { event: CH_HOME });
+  }
+  if (state.view === "country") {
+    const c = state.country || { id: "", name: "" };
+    return shell(state.chFailed ? [errorBanner("chFail", t("channelsFailed"), { event: CH_PICK, arg: c.id })] : countryView(c, state.channels || []), {}, { event: CH_COUNTRIES });
+  }
+  // Agenda (default view).
   const a = state.agenda;
   if (!a) {
-    if (state.homeFailed) return shell([{ type: "MaterialBanner", key: "loadFailed", role: "error", text: t("loadFailed"),
-      action: { label: t("retry"), onTap: HOME_RETRY } }, channelsEntry()]);
+    if (state.homeFailed) return shell([errorBanner("loadFailed", t("loadFailed"), HOME_RETRY), channelsEntry()]);
     return shell(skeletons(), { every: { ms: LOAD_MS, event: HOME_TICK } });
   }
   const hero = heroEvent(a);
@@ -29,7 +42,7 @@ export function home(ctx) {
   return shell(body, { every: { ms: REFRESH_MS, event: HOME_TICK } });
 }
 
-/** The tick/retry handler: loads the agenda (without the raw `ref`s, which stay out of state) into the state. */
+/** The agenda tick/retry handler: loads the agenda (without the raw `ref`s) into the state. */
 export async function homeStep(ev, deps = {}) {
   if (ev && ev.name === HOME_RETRY) return { state: { homeLoad: true, homeFailed: false, agenda: null } };
   try {
@@ -38,6 +51,40 @@ export async function homeStep(ev, deps = {}) {
   } catch (e) {
     try { kino.log("agenda failed: " + ((e && e.message) || e)); } catch { /* no log */ }
     return { state: { homeLoad: false, homeFailed: true } };
+  }
+}
+
+/** The in-plugin channels navigation (CH_OPEN/CH_PICK/CH_COUNTRIES/CH_HOME). Each returns the full state for its view. */
+export async function chStep(ev, deps = {}) {
+  const countriesOf = deps.loadCountries || loadCountries;
+  const channelsIn = deps.channelsOf || channelsOf;
+  const name = ev && ev.name;
+  if (name === CH_HOME) {
+    try {
+      const a = await (deps.loadAgenda || realLoad)(Date.now());
+      return { state: { view: null, homeFailed: false, agenda: { ...a, events: a.events.map(({ ref, ...e }) => e) } } };
+    } catch {
+      return { state: { view: null, agenda: null, homeFailed: false } }; // the agenda view's timer reloads it
+    }
+  }
+  if (name === CH_PICK) {
+    const cc = ev.arg;
+    try {
+      const channels = await channelsIn(cc); // fetches canales once (then cached)
+      const found = (await countriesOf()).find((c) => String(c.id) === String(cc));
+      return { state: { view: "country", country: { id: cc, name: (found && found.name) || String(cc) },
+        channels: channels.map((c) => ({ id: c.id, title: c.title, ...(c.logo ? { logo: c.logo } : {}) })) } };
+    } catch (e) {
+      try { kino.log("channels failed: " + ((e && e.message) || e)); } catch { /* no log */ }
+      return { state: { view: "country", country: { id: cc, name: String(cc) }, chFailed: true } };
+    }
+  }
+  // CH_OPEN or CH_COUNTRIES: the list of countries.
+  try {
+    return { state: { view: "countries", countries: (await countriesOf()).map((c) => ({ id: c.id, name: c.name, count: c.count })) } };
+  } catch (e) {
+    try { kino.log("channels failed: " + ((e && e.message) || e)); } catch { /* no log */ }
+    return { state: { view: "countries", chFailed: true } };
   }
 }
 

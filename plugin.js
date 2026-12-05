@@ -323,8 +323,8 @@ async function resolveChannel(ref, deps = {}) {
 
 // src/i18n.js
 var T = {
-  es: { liveNow: "En vivo ahora", upcoming: "Pr\xF3ximos", channelsByCountry: "Canales por pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atr\xE1s" },
-  en: { liveNow: "Live now", upcoming: "Upcoming", channelsByCountry: "Channels by country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back" }
+  es: { liveNow: "En vivo ahora", upcoming: "Pr\xF3ximos", channelsByCountry: "Canales por pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atr\xE1s", channelsFailed: "No pudimos cargar los canales.", noChannels: "No hay canales en este pa\xEDs." },
+  en: { liveNow: "Live now", upcoming: "Upcoming", channelsByCountry: "Channels by country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back", channelsFailed: "We couldn't load the channels.", noChannels: "No channels in this country." }
 };
 var isEs = () => !/^en/i.test(String(kino.lang || ""));
 var t = (key) => T[isEs() ? "es" : "en"][key] ?? key;
@@ -333,7 +333,7 @@ var t = (key) => T[isEs() ? "es" : "en"][key] ?? key;
 var BRAND = { name: "Epic+ TV", color: "#E50914" };
 
 // src/ui/shell.js
-function shell(body, root = {}) {
+function shell(body, root = {}, back = { go: { close: true } }) {
   return {
     type: "Scaffold",
     ...root,
@@ -342,7 +342,7 @@ function shell(body, root = {}) {
       mergeWithKinoBar: true,
       dense: true,
       divider: false,
-      leading: { type: "IconButton", key: "close", icon: "arrow_back", labelText: T.es.back, labelTextEn: T.en.back, onPressed: { go: { close: true } } },
+      leading: { type: "IconButton", key: "close", icon: "arrow_back", labelText: T.es.back, labelTextEn: T.en.back, onPressed: back },
       title: { type: "Text", key: "wordmark", text: BRAND.name, style: "h5", bold: true, color: "primary" }
     },
     body: { type: "SingleChildScrollView", key: "home-scroll", flex: 1, children: [
@@ -353,6 +353,14 @@ function shell(body, root = {}) {
 
 // src/ui/art.js
 var crest = (key, url, h = 48) => ({ type: "Image", key, url, fit: "contain", h, aspect: "1:1", alt: "", altEn: "" });
+
+// src/nav.js
+var HOME_TICK = "homeTick";
+var HOME_RETRY = "homeRetry";
+var CH_OPEN = "chOpen";
+var CH_PICK = "chPick";
+var CH_COUNTRIES = "chCountries";
+var CH_HOME = "chHome";
 
 // src/ui/rows.js
 var playGo = (e) => ({ go: { play: { ref: String(e.id), kind: "live", id: String(e.id), title: e.titulo } } });
@@ -385,7 +393,7 @@ var channelsEntry = () => ({
   radius: "medium",
   background: "surface",
   crossAxisAlignment: "center",
-  onTap: { go: { categories: true } },
+  onTap: { event: CH_OPEN },
   children: [
     { type: "Icon", key: "channelsIcon", name: "list" },
     { type: "Text", key: "channelsTitle", style: "h5", bold: true, text: t("channelsByCountry") }
@@ -417,26 +425,74 @@ function heroView(e) {
 }
 var heroSkeleton = () => ({ type: "Skeleton", key: "heroSkel", shape: "card", h: HERO_H });
 
+// src/ui/channels.js
+var header = (key, title) => ({ type: "Text", key, style: "h4", bold: true, text: title });
+var countryTile = (c) => ({
+  type: "Row",
+  key: "country-" + c.id,
+  gap: 12,
+  padding: 14,
+  radius: "medium",
+  background: "surface",
+  crossAxisAlignment: "center",
+  onTap: { event: CH_PICK, arg: c.id },
+  children: [
+    { type: "Text", key: "countryName-" + c.id, style: "h5", flex: 1, text: c.name },
+    { type: "Text", key: "countryCount-" + c.id, style: "label", color: "muted", text: String(c.count) }
+  ]
+});
+var channelCard = (c) => ({
+  type: "Column",
+  key: "ch-" + c.id,
+  flex: 1,
+  gap: 8,
+  padding: 12,
+  radius: "medium",
+  background: "surface",
+  onTap: { go: { play: { ref: chRef(c.id), kind: "live", id: String(c.id), title: c.title } } },
+  children: [
+    c.logo ? crest("chLogo-" + c.id, c.logo, 56) : { type: "Icon", key: "chIcon-" + c.id, name: "live_tv", size: 40 },
+    { type: "Text", key: "chName-" + c.id, style: "caption", maxLines: 2, align: "center", text: c.title }
+  ]
+});
+var grid2 = (nodes) => {
+  const rows2 = [];
+  for (let i = 0; i < nodes.length; i += 2) {
+    const pair = nodes.slice(i, i + 2);
+    if (pair.length === 1) pair.push({ type: "Column", key: "chPad-" + i, flex: 1, children: [] });
+    rows2.push({ type: "Row", key: "chRow-" + i, gap: 12, crossAxisAlignment: "stretch", children: pair });
+  }
+  return rows2;
+};
+var countriesView = (countries) => [
+  header("chCountriesTitle", t("channelsByCountry")),
+  ...countries.length ? countries.map(countryTile) : [{ type: "Text", key: "noCountries", text: t("noChannels"), color: "muted" }]
+];
+var countryView = (country, channels) => [
+  header("chCountryTitle", country.name),
+  ...channels.length ? grid2(channels.map(channelCard)) : [{ type: "Text", key: "noCh", text: t("noChannels"), color: "muted" }]
+];
+
 // src/home.js
-var HOME_TICK = "homeTick";
-var HOME_RETRY = "homeRetry";
 var LOAD_MS = 1e3;
 var REFRESH_MS = 3e5;
 var skeletons = () => [heroSkeleton(), ...[1, 2].map((n) => ({ type: "Column", key: "skel" + n, gap: 8, children: [
   { type: "Skeleton", key: "skelT" + n, shape: "line", width: 120 },
   { type: "Row", key: "skelR" + n, gap: 12, children: [1, 2, 3].map((i) => ({ type: "Skeleton", key: `sk${n}c${i}`, shape: "card", flex: 1 })) }
 ] }))];
+var errorBanner = (key, text, retry) => ({ type: "MaterialBanner", key, role: "error", text, action: { label: t("retry"), onTap: retry } });
 function home(ctx) {
   const state = ctx && ctx.state || {};
+  if (state.view === "countries") {
+    return shell(state.chFailed ? [errorBanner("chFail", t("channelsFailed"), CH_OPEN)] : countriesView(state.countries || []), {}, { event: CH_HOME });
+  }
+  if (state.view === "country") {
+    const c = state.country || { id: "", name: "" };
+    return shell(state.chFailed ? [errorBanner("chFail", t("channelsFailed"), { event: CH_PICK, arg: c.id })] : countryView(c, state.channels || []), {}, { event: CH_COUNTRIES });
+  }
   const a = state.agenda;
   if (!a) {
-    if (state.homeFailed) return shell([{
-      type: "MaterialBanner",
-      key: "loadFailed",
-      role: "error",
-      text: t("loadFailed"),
-      action: { label: t("retry"), onTap: HOME_RETRY }
-    }, channelsEntry()]);
+    if (state.homeFailed) return shell([errorBanner("loadFailed", t("loadFailed"), HOME_RETRY), channelsEntry()]);
     return shell(skeletons(), { every: { ms: LOAD_MS, event: HOME_TICK } });
   }
   const hero = heroEvent(a);
@@ -455,6 +511,46 @@ async function homeStep(ev, deps = {}) {
     } catch {
     }
     return { state: { homeLoad: false, homeFailed: true } };
+  }
+}
+async function chStep(ev, deps = {}) {
+  const countriesOf = deps.loadCountries || categories;
+  const channelsIn = deps.channelsOf || channelsOf;
+  const name = ev && ev.name;
+  if (name === CH_HOME) {
+    try {
+      const a = await (deps.loadAgenda || loadAgenda)(Date.now());
+      return { state: { view: null, homeFailed: false, agenda: { ...a, events: a.events.map(({ ref, ...e }) => e) } } };
+    } catch {
+      return { state: { view: null, agenda: null, homeFailed: false } };
+    }
+  }
+  if (name === CH_PICK) {
+    const cc = ev.arg;
+    try {
+      const channels = await channelsIn(cc);
+      const found = (await countriesOf()).find((c) => String(c.id) === String(cc));
+      return { state: {
+        view: "country",
+        country: { id: cc, name: found && found.name || String(cc) },
+        channels: channels.map((c) => ({ id: c.id, title: c.title, ...c.logo ? { logo: c.logo } : {} }))
+      } };
+    } catch (e) {
+      try {
+        kino.log("channels failed: " + (e && e.message || e));
+      } catch {
+      }
+      return { state: { view: "country", country: { id: cc, name: String(cc) }, chFailed: true } };
+    }
+  }
+  try {
+    return { state: { view: "countries", countries: (await countriesOf()).map((c) => ({ id: c.id, name: c.name, count: c.count })) } };
+  } catch (e) {
+    try {
+      kino.log("channels failed: " + (e && e.message || e));
+    } catch {
+    }
+    return { state: { view: "countries", chFailed: true } };
   }
 }
 async function resolveEvent(id, deps = {}) {
@@ -478,7 +574,10 @@ async function screen(ctx) {
 }
 async function screenEvent(ev) {
   const name = ev && (ev.name != null ? ev.name : ev.event);
-  return name === HOME_TICK || name === HOME_RETRY ? homeStep({ ...ev, name }) : {};
+  const e = { ...ev, name };
+  if (name === HOME_TICK || name === HOME_RETRY) return homeStep(e);
+  if (name === CH_OPEN || name === CH_PICK || name === CH_COUNTRIES || name === CH_HOME) return chStep(e);
+  return {};
 }
 export {
   browse,
