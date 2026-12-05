@@ -55,16 +55,31 @@ test("live view: hero, chips, the three sections, playable cards (ES)", async ()
   const t = home({ state });
   assert.ok(keys(t).includes("hero"));
   const ts = texts(t);
-  for (const s of ["AHORA", "PRÓXIMOS", "AGENDA"]) assert.ok(ts.includes(s), s);
+  assert.ok(ts.includes("AHORA")); // nothing picked yet: Ahora (it has matches) is picked and shown alone
+  assert.ok(!ts.includes("PRÓXIMOS") && !ts.includes("AGENDA"));
   assert.ok(ts.includes("A vs B"));
   const chips = flat(t).find((n) => n.type === "Chips");
   assert.deepEqual(chips.options.map((o) => [o.value, o.label, o.labelEn]), [["ahora", "Ahora", "Now"], ["proximos", "Próximos", "Upcoming"], ["agenda", "Agenda", "Schedule"]]);
-  assert.equal(chips.value, undefined); // nothing picked: every section shows
+  assert.equal(chips.value, "ahora");
   assert.equal(flat(t).find((n) => n.key === "badge-1-t").text, "EN VIVO");
-  const soon = flat(t).find((n) => n.key === "badge-2-t"); // Kino writes and refreshes "en 26 min" from the kick-off
-  assert.deepEqual([soon.time, soon.timeFormat], [1796479200000, "relative"]);
   const card = flat(t).find((n) => n.key === "ev-1");
   assert.deepEqual(card.onTap.go.play, { ref: "1", kind: "live", id: "1", title: "A vs B" });
+});
+
+test("Próximos picked: its badge is the kick-off Kino counts down", async () => {
+  const { state } = await homeStep({ state: {} }, { loadAgenda });
+  const t = home({ state: { ...state, filter: "proximos" } });
+  assert.equal(flat(t).find((n) => n.type === "Chips").value, "proximos");
+  const soon = flat(t).find((n) => n.key === "badge-2-t"); // Kino writes and refreshes "en 26 min" from the kick-off
+  assert.deepEqual([soon.time, soon.timeFormat], [1796479200000, "relative"]);
+});
+
+test("with nothing live, Próximos is picked by default", async () => {
+  const quiet = { ...agenda, events: agenda.events.filter((e) => !e.live) };
+  const { state } = await homeStep({ state: {} }, { loadAgenda: async () => quiet });
+  const t = home({ state });
+  assert.equal(flat(t).find((n) => n.type === "Chips").value, "proximos");
+  assert.ok(texts(t).includes("PRÓXIMOS"));
 });
 
 test("a chip filter shows only its section", async () => {
@@ -79,8 +94,9 @@ test("fixed titles are EN when the app language is en", async () => {
   kino.lang = "en-US";
   const { state } = await homeStep({ state: {} }, { loadAgenda });
   const ts = texts(home({ state }));
-  for (const s of ["NOW", "UPCOMING", "SCHEDULE"]) assert.ok(ts.includes(s), s);
+  assert.ok(ts.includes("NOW"));
   assert.ok(!ts.includes("AHORA"));
+  assert.ok(texts(home({ state: { ...state, filter: "agenda" } })).includes("SCHEDULE"));
 });
 
 const countries = [{ id: "CO", name: "Colombia", count: 2 }, { id: "AR", name: "Argentina", count: 5 }];
@@ -116,10 +132,12 @@ test("TAB back to live reloads the agenda and clears the filter", async () => {
   assert.equal(r.state.agenda.events.length, 3);
 });
 
-test("FILTER takes the Chips pick as a string or a one-item list; deselecting clears it", async () => {
+test("FILTER takes the Chips pick as a string or a one-item list; unpicking keeps the section showing", async () => {
   assert.equal((await navStep({ name: FILTER, value: ["agenda"] }, { loadAgenda })).state.filter, "agenda");
   assert.equal((await navStep({ name: FILTER, value: "ahora" }, { loadAgenda })).state.filter, "ahora");
   assert.equal((await navStep({ name: FILTER, value: [] }, { loadAgenda })).state.filter, null);
+  // tapping the picked chip again (Kino unpicks it) keeps that section
+  assert.equal((await navStep({ name: FILTER, value: [], state: { filter: "agenda" } }, { loadAgenda })).state.filter, "agenda");
 });
 
 test("FILTER sets the filter and keeps the agenda", async () => {

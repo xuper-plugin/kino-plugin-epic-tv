@@ -548,10 +548,12 @@ function home(ctx) {
     return shell(skeletons(), { every: { ms: LOAD_MS, event: HOME_TICK } }, nav);
   }
   const hero = heroEvent(a);
-  const secs = sections(a).filter((s) => s.items.length && (!state.filter || s.kind === state.filter));
+  const all = sections(a);
+  const pick = state.filter || (all.find((s) => s.items.length) || all[0]).kind;
+  const secs = all.filter((s) => s.kind === pick && s.items.length);
   const body = [
     ...hero ? [heroView(hero)] : [],
-    filterChips(state.filter || null),
+    filterChips(pick),
     ...secs.length ? secs.map(section) : [{ type: "Text", key: "noEvents", text: t("noEvents"), color: "muted" }]
   ];
   return shell(body, { every: { ms: REFRESH_MS, event: HOME_TICK } }, nav);
@@ -577,7 +579,7 @@ async function navStep(ev, deps = {}) {
   const channelsIn = deps.channelsOf || channelsOf;
   if (name === FILTER) {
     const a = await (deps.loadAgenda || loadAgenda)(Date.now()).catch(() => null);
-    return { state: { tab: "live", filter: arg || null, ...a ? { agenda: stripRefs(a) } : { homeFailed: true } } };
+    return { state: { tab: "live", filter: arg || ev.state && ev.state.filter || null, ...a ? { agenda: stripRefs(a) } : { homeFailed: true } } };
   }
   if (name === TAB && arg === "live") {
     const a = await (deps.loadAgenda || loadAgenda)(Date.now()).catch(() => null);

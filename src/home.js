@@ -37,8 +37,11 @@ export function home(ctx) {
     return shell(skeletons(), { every: { ms: LOAD_MS, event: HOME_TICK } }, nav);
   }
   const hero = heroEvent(a);
-  const secs = sections(a).filter((s) => s.items.length && (!state.filter || s.kind === state.filter));
-  const body = [...(hero ? [heroView(hero)] : []), filterChips(state.filter || null),
+  // Always one chip picked, its section alone: the user's pick, else the first section with matches (Ahora, Próximos, Agenda).
+  const all = sections(a);
+  const pick = state.filter || (all.find((s) => s.items.length) || all[0]).kind;
+  const secs = all.filter((s) => s.kind === pick && s.items.length);
+  const body = [...(hero ? [heroView(hero)] : []), filterChips(pick),
     ...(secs.length ? secs.map(section) : [{ type: "Text", key: "noEvents", text: t("noEvents"), color: "muted" }])];
   return shell(body, { every: { ms: REFRESH_MS, event: HOME_TICK } }, nav);
 }
@@ -65,7 +68,8 @@ export async function navStep(ev, deps = {}) {
 
   if (name === FILTER) {
     const a = await (deps.loadAgenda || realLoad)(Date.now()).catch(() => null);
-    return { state: { tab: "live", filter: arg || null, ...(a ? { agenda: stripRefs(a) } : { homeFailed: true }) } };
+    // Tapping the picked chip unpicks it in Kino: keep the section that was showing.
+    return { state: { tab: "live", filter: arg || (ev.state && ev.state.filter) || null, ...(a ? { agenda: stripRefs(a) } : { homeFailed: true }) } };
   }
 
   if (name === TAB && arg === "live") {
