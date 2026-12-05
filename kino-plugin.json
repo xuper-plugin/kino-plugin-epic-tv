@@ -16,6 +16,7 @@
   "capabilities": [
     "home",
     "channels",
+    "browse",
     "resolve",
     "screen"
   ],

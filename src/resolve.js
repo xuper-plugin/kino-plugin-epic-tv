@@ -36,3 +36,11 @@ export async function resolvePlay(opts, resolveFn = resolve) {
   if (!out.length) throw new Error("No playable source: no option resolved to a stream");
   return out;
 }
+
+/** Sources → Kino's KinoStream: the first plays, the rest are switchable alternatives. Throws if none. */
+export function toStream(list) {
+  if (!list || !list.length) throw new Error("No playable source");
+  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
+  const [first, ...rest] = list;
+  return { ...pick(first), alternatives: rest.map(pick) };
+}

@@ -144,6 +144,7 @@ var qs = (o) => Object.entries(o).map(([k, v]) => k + "=" + encodeURIComponent(v
 async function menu() {
   return apiGet("/menu?" + qs({ all: "1", recetas: "aparte", id: await aparato(), v: APP_VERSION, red: "wifi", m: "Python", idioma: "es", tz: "America/Bogota" }));
 }
+var canales = () => apiGet("/canales?dev=0&v=" + APP_VERSION + "&recetas=aparte&forma=2");
 var resolve = (embedUrl) => apiGet("/resolve?url=" + encodeURIComponent(embedUrl));
 
 // src/data/agenda.js
@@ -205,6 +206,64 @@ function rows(a) {
   return out.concat([...sports.values()]);
 }
 
+// src/data/channels.js
+var KEY2 = "channels.canales";
+var TTL2 = 6e5;
+async function load() {
+  const c = kino.storage.get(KEY2);
+  if (c) {
+    try {
+      const s = JSON.parse(c);
+      if (Date.now() - s.storedAt < TTL2) return s.data;
+    } catch (_) {
+    }
+  }
+  const data = await canales();
+  kino.storage.set(KEY2, JSON.stringify({ storedAt: Date.now(), data }));
+  return data;
+}
+var toItem = (c) => ({ id: c.id, title: c.name, logo: hostUrl(c.logo) || "", ref: c });
+var fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+var NAMES = {
+  AR: "Argentina",
+  BO: "Bolivia",
+  BR: "Brasil",
+  CA: "Canad\xE1",
+  CL: "Chile",
+  CO: "Colombia",
+  CR: "Costa Rica",
+  DO: "Rep\xFAblica Dominicana",
+  EC: "Ecuador",
+  ES: "Espa\xF1a",
+  GT: "Guatemala",
+  HN: "Honduras",
+  MX: "M\xE9xico",
+  NI: "Nicaragua",
+  PA: "Panam\xE1",
+  PE: "Per\xFA",
+  PR: "Puerto Rico",
+  PY: "Paraguay",
+  SV: "El Salvador",
+  US: "Estados Unidos",
+  UY: "Uruguay",
+  VE: "Venezuela"
+};
+var place = (c, cc) => c.puestos ? cc in c.puestos ? c.puestos[cc] : null : String(c.pais || "").split(",").includes(cc) ? c.orden : null;
+var members = (d, cc) => (d.canales || []).filter((c) => place(c, cc) !== null);
+async function categories() {
+  const d = await load();
+  return Object.keys(d.conteo_pais || {}).map((id) => ({ id, name: NAMES[id] || id, count: members(d, id).length })).sort((a, b) => (b.id === d.pais_ip) - (a.id === d.pais_ip) || b.count - a.count || (a.id < b.id ? -1 : 1));
+}
+async function channelsOf(categoryId) {
+  const d = await load();
+  return members(d, categoryId).sort((a, b) => place(a, categoryId) - place(b, categoryId)).map(toItem);
+}
+async function searchChannels(query) {
+  const q = fold(query || "");
+  const d = await load();
+  return (d.canales || []).filter((c) => fold(c.name || "").includes(q)).map(toItem);
+}
+
 // src/resolve.js
 var UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 function options(src) {
@@ -238,6 +297,39 @@ async function resolvePlay(opts, resolveFn = resolve) {
   }
   if (!out.length) throw new Error("No playable source: no option resolved to a stream");
   return out;
+}
+function toStream(list) {
+  if (!list || !list.length) throw new Error("No playable source");
+  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
+  const [first, ...rest] = list;
+  return { ...pick(first), alternatives: rest.map(pick) };
+}
+
+// src/live.js
+var PREFIX = "ch:";
+var chRef = (id) => PREFIX + id;
+var isChannelRef = (ref) => String(ref).startsWith(PREFIX);
+var toChannel = (c, categoryId) => ({ id: c.id, title: c.title, ref: chRef(c.id), ...c.logo ? { logo: c.logo } : {}, ...categoryId ? { categoryId } : {} });
+async function liveCategories() {
+  return (await categories()).map((c) => ({ id: c.id, title: c.name, country: c.id }));
+}
+async function liveChannels({ categoryId }) {
+  return (await channelsOf(categoryId)).map((c) => toChannel(c, categoryId));
+}
+async function liveSearch({ query }) {
+  return (await searchChannels(query)).slice(0, 100).map((c) => toChannel(c));
+}
+async function categories2() {
+  return (await categories()).slice(0, 24).map((c) => ({ id: c.id, title: c.name.slice(0, 40), ref: c.id }));
+}
+async function browse(ref) {
+  return { items: (await channelsOf(ref)).map((c) => ({ id: c.id, ref: chRef(c.id), title: c.title, kind: "live", ...c.logo ? { poster: c.logo } : {} })) };
+}
+async function resolveChannel(ref, deps = {}) {
+  const id = String(ref).replace(PREFIX, "");
+  const c = (await searchChannels("")).find((x) => String(x.id) === id);
+  if (!c) throw new Error("channel not found: " + id);
+  return toStream(await (deps.resolvePlay || resolvePlay)(options(c.ref)));
 }
 
 // src/i18n.js
@@ -380,11 +472,7 @@ async function resolveEvent(id, deps = {}) {
   const a = await (deps.loadAgenda || loadAgenda)(Date.now());
   const e = a.events.find((x) => String(x.id) === String(id));
   if (!e) throw new Error("event not found: " + id);
-  const list = await (deps.resolvePlay || resolvePlay)(options(e.ref));
-  if (!list.length) throw new Error("No playable source");
-  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
-  const [first, ...rest] = list;
-  return { ...pick(first), alternatives: rest.map(pick) };
+  return toStream(await (deps.resolvePlay || resolvePlay)(options(e.ref)));
 }
 
 // src/plugin.js
@@ -392,16 +480,8 @@ async function home2() {
   await null;
   return [];
 }
-async function liveCategories() {
-  await null;
-  return [];
-}
-async function liveChannels() {
-  await null;
-  return [];
-}
 async function resolve2(ref) {
-  return resolveEvent(ref);
+  return isChannelRef(ref) ? resolveChannel(ref) : resolveEvent(ref);
 }
 async function screen(ctx) {
   await null;
@@ -412,9 +492,12 @@ async function screenEvent(ev) {
   return name === HOME_TICK || name === HOME_RETRY ? homeStep({ ...ev, name }) : {};
 }
 export {
+  browse,
+  categories2 as categories,
   home2 as home,
   liveCategories,
   liveChannels,
+  liveSearch,
   resolve2 as resolve,
   screen,
   screenEvent

@@ -1,5 +1,5 @@
 import { loadAgenda as realLoad, heroEvent, rows } from "./data/agenda.js";
-import { options, resolvePlay as realPlay } from "./resolve.js";
+import { options, resolvePlay as realPlay, toStream } from "./resolve.js";
 import { t } from "./i18n.js";
 import { shell } from "./ui/shell.js";
 import { heroView, heroSkeleton } from "./ui/hero.js";
@@ -46,9 +46,5 @@ export async function resolveEvent(id, deps = {}) {
   const a = await (deps.loadAgenda || realLoad)(Date.now());
   const e = a.events.find((x) => String(x.id) === String(id));
   if (!e) throw new Error("event not found: " + id);
-  const list = await (deps.resolvePlay || realPlay)(options(e.ref));
-  if (!list.length) throw new Error("No playable source");
-  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
-  const [first, ...rest] = list;
-  return { ...pick(first), alternatives: rest.map(pick) };
+  return toStream(await (deps.resolvePlay || realPlay)(options(e.ref)));
 }
