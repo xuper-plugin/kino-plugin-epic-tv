@@ -36,5 +36,13 @@
     "opensFrom": [
       "menu"
     ]
+  },
+  "secrets": {
+    "epicKey": {
+      "seal": "kino-sealed:v1:hdOX2E7Up_cQt61Qtq8CmbBIttzQEmPIFLlNxtb3qFjiBCDKJ4KOLOyI7FUnxhbU1arHHPZ-GdijkmtaXdikckePlbSUtAv_pG422xk9k-JJc-eJeSrsYkhrHaJUyyn7jGcOAY3hhnWY6LxX6zT6xCOQQsDld7M_zvgSkw",
+      "use": "cipher-key",
+      "encoding": "hex"
+    },
+    "epicHeader": "kino-sealed:v1:TRX7QUdTcL3tLTENoBgW2GZTiUpLPvHKCDRUKTnjmTORt70WHMNTd5AxLPwicnBoU6C9RKsxLaOtFuplPBEgGhwLLffNL5l-uTqMqho67EjsJisMhb-m2qlzXrM"
   }
 }
