@@ -19,7 +19,21 @@ function sha256Ctr({ key, iv = "", data, counter = {}, keyEncoding, ivEncoding, 
   return out.toString(outputEncoding);
 }
 
+// Test controls: queue responses with kino.__queue.push({status, body}) or an Error to throw; calls land in kino.__calls.
+const store = new Map();
 globalThis.kino = {
+  __queue: [], __calls: [], fetchConnectTo: true,
+  secret: (name) => (name === "epicKey" ? "0123456789abcdef0123456789abcdef" : "marker:" + name),
+  storage: { get: (k) => (store.has(k) ? store.get(k) : null), set: (k, v) => void store.set(k, v), remove: (k) => void store.delete(k), keys: () => [...store.keys()], __clear: () => store.clear() },
+  async fetch(url, options = {}) {
+    this.__calls.push({ url, options });
+    const r = this.__queue.shift();
+    if (!r) throw new Error("mock fetch: queue empty");
+    if (r instanceof Error) throw r;
+    const bytes = typeof r.body === "string" ? Buffer.from(r.body) : Buffer.from(r.body || []);
+    const status = r.status ?? 200;
+    return { ok: status >= 200 && status < 300, status, url, headers: {}, text: () => bytes.toString("utf8"), json: () => JSON.parse(bytes.toString("utf8")), base64: () => bytes.toString("base64") };
+  },
   crypto: {
     decrypt(o) {
       if (o.cipher !== "sha256-ctr") throw new Error("mock: unsupported cipher " + o.cipher);

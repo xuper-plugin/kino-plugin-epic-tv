@@ -9,7 +9,7 @@ function toB64(u8) {
   return s;
 }
 
-function fromB64(s) {
+export function fromB64(s) {
   const clean = s.replace(/=+$/, "");
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let acc = 0, bits = 0, o = 0;
