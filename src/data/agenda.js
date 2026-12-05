@@ -1,8 +1,12 @@
 import { menu } from "../api/epic.js";
 
 const HOST = "https://playlatam.site";
-const KEY = "agenda.menu";
 const TTL = 300000; // 5 min
+
+// In-memory only: menu (~109 KB) + channels (~138 KB) together blow kino.storage's 256 KB budget.
+// The runtime lives across a screen session, so the every:{ms} tick still reuses this; a cold start refetches.
+let cache = null; // { storedAt, menu }
+export function __resetCache() { cache = null; }
 
 /**
  * @typedef {Object} Event  Visible (not oculto/ended/sin_link) Epic event, normalized.
@@ -51,11 +55,10 @@ function normalize(e, nowSec) {
 /** @returns {Promise<Agenda>} */
 export async function loadAgenda(now) {
   let m;
-  const c = kino.storage.get(KEY);
-  if (c) { try { const s = JSON.parse(c); if (now - s.storedAt < TTL) m = s.menu; } catch (_) { /* refetch */ } }
+  if (cache && now - cache.storedAt < TTL) m = cache.menu;
   if (!m) {
     m = await menu();
-    kino.storage.set(KEY, JSON.stringify({ storedAt: now, menu: m }));
+    cache = { storedAt: now, menu: m };
   }
   const events = (m.events || [])
     .filter((e) => !e.oculto && !e.ended && e.senal !== "sin_link")

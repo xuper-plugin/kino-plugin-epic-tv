@@ -1,8 +1,11 @@
 import { canales } from "../api/epic.js";
 import { hostUrl } from "./agenda.js";
 
-const KEY = "channels.canales";
 const TTL = 600000; // 10 min
+
+// In-memory only (see agenda.js): the full canales blob (~138 KB) plus the menu overflows kino.storage's 256 KB.
+let cache = null; // { storedAt, data }
+export function __resetCache() { cache = null; }
 
 /**
  * @typedef {Object} LiveItem
@@ -13,10 +16,9 @@ const TTL = 600000; // 10 min
  */
 
 async function load() {
-  const c = kino.storage.get(KEY);
-  if (c) { try { const s = JSON.parse(c); if (Date.now() - s.storedAt < TTL) return s.data; } catch (_) { /* refetch */ } }
+  if (cache && Date.now() - cache.storedAt < TTL) return cache.data;
   const data = await canales();
-  kino.storage.set(KEY, JSON.stringify({ storedAt: Date.now(), data }));
+  cache = { storedAt: Date.now(), data };
   return data;
 }
 

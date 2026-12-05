@@ -148,8 +148,8 @@ var resolve = (embedUrl) => apiGet("/resolve?url=" + encodeURIComponent(embedUrl
 
 // src/data/agenda.js
 var HOST = "https://playlatam.site";
-var KEY = "agenda.menu";
 var TTL = 3e5;
+var cache = null;
 var hostUrl = (u) => typeof u === "string" && u.startsWith("/") ? HOST + u : u;
 function normalize(e, nowSec) {
   const live = e.t_ahora <= nowSec && nowSec < e.t_jugado;
@@ -170,17 +170,10 @@ function normalize(e, nowSec) {
 }
 async function loadAgenda(now) {
   let m;
-  const c = kino.storage.get(KEY);
-  if (c) {
-    try {
-      const s = JSON.parse(c);
-      if (now - s.storedAt < TTL) m = s.menu;
-    } catch (_) {
-    }
-  }
+  if (cache && now - cache.storedAt < TTL) m = cache.menu;
   if (!m) {
     m = await menu();
-    kino.storage.set(KEY, JSON.stringify({ storedAt: now, menu: m }));
+    cache = { storedAt: now, menu: m };
   }
   const events = (m.events || []).filter((e) => !e.oculto && !e.ended && e.senal !== "sin_link").sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map((e) => normalize(e, now / 1e3));
   return { date: m.date, zona_hora: m.zona_hora, events };
@@ -206,19 +199,12 @@ function rows(a) {
 }
 
 // src/data/channels.js
-var KEY2 = "channels.canales";
 var TTL2 = 6e5;
+var cache2 = null;
 async function load() {
-  const c = kino.storage.get(KEY2);
-  if (c) {
-    try {
-      const s = JSON.parse(c);
-      if (Date.now() - s.storedAt < TTL2) return s.data;
-    } catch (_) {
-    }
-  }
+  if (cache2 && Date.now() - cache2.storedAt < TTL2) return cache2.data;
   const data = await canales();
-  kino.storage.set(KEY2, JSON.stringify({ storedAt: Date.now(), data }));
+  cache2 = { storedAt: Date.now(), data };
   return data;
 }
 var toItem = (c) => ({ id: c.id, title: c.name, logo: hostUrl(c.logo) || "", ref: c });

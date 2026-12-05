@@ -1,12 +1,13 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { categories, channelsOf, searchChannels } from "../src/data/channels.js";
+import { categories, channelsOf, searchChannels, __resetCache } from "../src/data/channels.js";
 
 const raw = readFileSync(new URL("./fixtures/canales.json", import.meta.url), "utf8");
 const fx = JSON.parse(raw);
 
 beforeEach(() => {
+  __resetCache();
   kino.storage.__clear(); kino.__queue.length = 0; kino.__calls.length = 0;
   kino.storage.set("cred", "a.b.1." + "0".repeat(64));
   kino.storage.set("aparato", "deadbeef");

@@ -1,7 +1,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadAgenda, heroEvent, rows, hostUrl } from "../src/data/agenda.js";
+import { loadAgenda, heroEvent, rows, hostUrl, __resetCache } from "../src/data/agenda.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/menu.json", import.meta.url), "utf8"));
 const NOW = 1796447136 * 1000; // fixture capture time; ms
@@ -27,6 +27,7 @@ function queueMenu(n = 1) {
   for (let i = 0; i < n; i++) kino.__queue.push({ body: JSON.stringify(menuJson) });
 }
 beforeEach(() => {
+  __resetCache();
   kino.storage.__clear(); kino.__queue.length = 0; kino.__calls.length = 0;
   kino.storage.set("cred", "a.b.1." + "0".repeat(64));
   kino.storage.set("aparato", "deadbeef");
