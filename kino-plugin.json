@@ -1,7 +1,7 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
