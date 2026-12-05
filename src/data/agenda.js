@@ -16,18 +16,14 @@ export function __resetCache() { cache = null; }
  * @property {string} description
  * @property {string[]} crests [escudo_local, escudo_visitante, ...dibujo urls], host-prefixed, empties dropped
  * @property {boolean} destacado
- * @property {boolean} live      t_ahora <= now < t_jugado (epoch seconds)
+ * @property {string} short     titulo without its "League: " prefix
+ * @property {boolean} live      started, not over (see normalize)
  * @property {boolean} upcoming  t_proximo <= now < t_ahora
+ * @property {boolean} later     not live/upcoming and still in the future
+ * @property {number|null} startMs  kick-off, epoch ms (Kino writes "en 5 min" / "hace 4 min" from it)
  * @property {{clave:string,nombre:string,icono?:string}} deporte
  * @property {{clave:string,nombre:string,grupo?:string}} [filtro_liga]
  * @property {Object} ref raw Epic event (channels, cocinas, ... for playback)
- */
-/**
- * @typedef {Object} Row
- * @property {"liveNow"|"upcoming"|"sport"} kind  fixed rows: UI localizes title by kind
- * @property {string} [key]   sport rows: deporte.clave
- * @property {string} [title] sport rows: Epic's deporte.nombre, untranslated
- * @property {Event[]} items
  */
 /**
  * @typedef {Object} Agenda
@@ -39,23 +35,34 @@ export function __resetCache() { cache = null; }
 /** Host-prefix a "/"-relative image path; anything else is returned as is. */
 export const hostUrl = (u) => (typeof u === "string" && u.startsWith("/") ? HOST + u : u);
 
-// Timing ruling (differs from the brief): the captured t_* are epoch SECONDS, not minutes:
-// t_proximo = upcoming window opens (start-30min), t_ahora = start, t_jugado = considered over (start+150min).
-// live = t_ahora <= nowSec < t_jugado; upcoming = t_proximo <= nowSec < t_ahora.
+// t_* are epoch SECONDS: t_proximo = upcoming window opens (start-30min), t_ahora = start, t_jugado = over.
+// Once a match starts Epic ZEROES t_proximo/t_ahora and leaves t_jugado null/0 (end unknown), flagging the end
+// with `ended` (dropped by loadAgenda). So: live = t_ahora <= now and (no t_jugado or now < t_jugado).
 const dibujoUrl = (e, ...types) => { for (const t of types) { const d = (e.dibujo || []).find((x) => x.tipo === t && x.url); if (d) return hostUrl(d.url); } return ""; };
 
+// shortcut: hours are Bogotá time (we ask /menu for tz=America/Bogota; Colombia has no DST); only used when
+// Epic zeroed t_ahora. Upgrade if the plugin ever asks for another tz.
+const bogotaMs = (date, hour) => {
+  const [y, mo, d] = String(date || "").split("-").map(Number);
+  const [h, mi] = String(hour || "").split(":").map(Number);
+  const ms = Date.UTC(y, mo - 1, d, h + 5, mi);
+  return Number.isFinite(ms) ? ms : null;
+};
+
 function normalize(e, nowSec) {
-  const live = e.t_ahora <= nowSec && nowSec < e.t_jugado;
-  const upcoming = e.t_proximo <= nowSec && nowSec < e.t_ahora;
+  const live = (e.t_ahora || 0) <= nowSec && (!e.t_jugado || nowSec < e.t_jugado);
+  const upcoming = e.t_proximo > 0 && e.t_proximo <= nowSec && nowSec < e.t_ahora;
   const crests = [e.escudo_local, e.escudo_visitante, ...(e.dibujo || []).map((d) => d.url)].filter(Boolean).map(hostUrl);
+  const titulo = e.titulo || e.description || "";
+  const liga = (e.filtro_liga && e.filtro_liga.nombre) || (e.deporte && e.deporte.nombre) || "";
   return {
-    id: e.id, hour: e.hour, titulo: e.titulo || e.description, description: e.description, crests,
-    destacado: !!e.destacado, live, upcoming,
-    deporte: e.deporte, filtro_liga: e.filtro_liga, ref: e,
-    liga: (e.filtro_liga && e.filtro_liga.nombre) || (e.deporte && e.deporte.nombre) || "",
+    id: e.id, hour: e.hour, titulo, description: e.description, crests,
+    // "Serie A: Monza vs Como" under a "SERIE A" label reads twice: drop the league prefix.
+    short: liga && titulo.toLowerCase().startsWith(liga.toLowerCase() + ":") ? titulo.slice(liga.length + 1).trim() : titulo,
+    destacado: !!e.destacado, live, upcoming, later: !live && !upcoming && e.t_ahora > nowSec,
+    deporte: e.deporte, filtro_liga: e.filtro_liga, ref: e, liga,
     ligaLogo: dibujoUrl(e, "liga", "logo_grande") || e.escudo_local || "",
-    liveMin: live ? Math.max(0, Math.floor((nowSec - e.t_ahora) / 60)) : null,
-    startsInMin: upcoming ? Math.max(0, Math.ceil((e.t_ahora - nowSec) / 60)) : null,
+    startMs: e.t_ahora > 0 ? e.t_ahora * 1000 : bogotaMs(e.date, e.hour),
   };
 }
 
@@ -76,8 +83,8 @@ export async function loadAgenda(now) {
 
 /** @returns {Event|null} */
 export function heroEvent(a) {
-  const d = a.events.filter((e) => e.destacado);
-  return d.find((e) => e.live) || d[0] || null;
+  const ev = a.events;
+  return ev.find((e) => e.destacado && e.live) || ev.find((e) => e.live) || ev.find((e) => e.destacado && !e.later) || ev.find((e) => e.destacado) || null;
 }
 
 const byHour = (x, y) => (x.hour < y.hour ? -1 : x.hour > y.hour ? 1 : 0);
@@ -88,6 +95,6 @@ export function sections(a) {
   return [
     { kind: "ahora", items: ev.filter((e) => e.live) },
     { kind: "proximos", items: ev.filter((e) => e.upcoming).sort(byHour) },
-    { kind: "agenda", items: ev.filter((e) => !e.live && !e.upcoming).sort(byHour) },
+    { kind: "agenda", items: ev.filter((e) => e.later).sort(byHour) },
   ];
 }

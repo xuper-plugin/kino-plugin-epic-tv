@@ -163,26 +163,36 @@ var dibujoUrl = (e, ...types) => {
   }
   return "";
 };
+var bogotaMs = (date, hour) => {
+  const [y, mo, d] = String(date || "").split("-").map(Number);
+  const [h, mi] = String(hour || "").split(":").map(Number);
+  const ms = Date.UTC(y, mo - 1, d, h + 5, mi);
+  return Number.isFinite(ms) ? ms : null;
+};
 function normalize(e, nowSec) {
-  const live = e.t_ahora <= nowSec && nowSec < e.t_jugado;
-  const upcoming = e.t_proximo <= nowSec && nowSec < e.t_ahora;
+  const live = (e.t_ahora || 0) <= nowSec && (!e.t_jugado || nowSec < e.t_jugado);
+  const upcoming = e.t_proximo > 0 && e.t_proximo <= nowSec && nowSec < e.t_ahora;
   const crests = [e.escudo_local, e.escudo_visitante, ...(e.dibujo || []).map((d) => d.url)].filter(Boolean).map(hostUrl);
+  const titulo = e.titulo || e.description || "";
+  const liga = e.filtro_liga && e.filtro_liga.nombre || e.deporte && e.deporte.nombre || "";
   return {
     id: e.id,
     hour: e.hour,
-    titulo: e.titulo || e.description,
+    titulo,
     description: e.description,
     crests,
+    // "Serie A: Monza vs Como" under a "SERIE A" label reads twice: drop the league prefix.
+    short: liga && titulo.toLowerCase().startsWith(liga.toLowerCase() + ":") ? titulo.slice(liga.length + 1).trim() : titulo,
     destacado: !!e.destacado,
     live,
     upcoming,
+    later: !live && !upcoming && e.t_ahora > nowSec,
     deporte: e.deporte,
     filtro_liga: e.filtro_liga,
     ref: e,
-    liga: e.filtro_liga && e.filtro_liga.nombre || e.deporte && e.deporte.nombre || "",
+    liga,
     ligaLogo: dibujoUrl(e, "liga", "logo_grande") || e.escudo_local || "",
-    liveMin: live ? Math.max(0, Math.floor((nowSec - e.t_ahora) / 60)) : null,
-    startsInMin: upcoming ? Math.max(0, Math.ceil((e.t_ahora - nowSec) / 60)) : null
+    startMs: e.t_ahora > 0 ? e.t_ahora * 1e3 : bogotaMs(e.date, e.hour)
   };
 }
 async function loadAgenda(now) {
@@ -196,8 +206,8 @@ async function loadAgenda(now) {
   return { date: m.date, zona_hora: m.zona_hora, events };
 }
 function heroEvent(a) {
-  const d = a.events.filter((e) => e.destacado);
-  return d.find((e) => e.live) || d[0] || null;
+  const ev = a.events;
+  return ev.find((e) => e.destacado && e.live) || ev.find((e) => e.live) || ev.find((e) => e.destacado && !e.later) || ev.find((e) => e.destacado) || null;
 }
 var byHour = (x, y) => x.hour < y.hour ? -1 : x.hour > y.hour ? 1 : 0;
 function sections(a) {
@@ -205,7 +215,7 @@ function sections(a) {
   return [
     { kind: "ahora", items: ev.filter((e) => e.live) },
     { kind: "proximos", items: ev.filter((e) => e.upcoming).sort(byHour) },
-    { kind: "agenda", items: ev.filter((e) => !e.live && !e.upcoming).sort(byHour) }
+    { kind: "agenda", items: ev.filter((e) => e.later).sort(byHour) }
   ];
 }
 
@@ -337,8 +347,8 @@ async function resolveChannel(ref, deps = {}) {
 
 // src/i18n.js
 var T = {
-  es: { liveTab: "En vivo", canalesTab: "Canales", ahora: "Ahora", proximos: "Pr\xF3ximos", agenda: "Agenda", featured: "Destacado", channelsByCountry: "Canales por pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atr\xE1s", channelsFailed: "No pudimos cargar los canales.", noChannels: "No hay canales en este pa\xEDs." },
-  en: { liveTab: "Live", canalesTab: "Channels", ahora: "Now", proximos: "Upcoming", agenda: "Schedule", featured: "Featured", channelsByCountry: "Channels by country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back", channelsFailed: "We couldn't load the channels.", noChannels: "No channels in this country." }
+  es: { liveTab: "En vivo", canalesTab: "Canales", ahora: "Ahora", proximos: "Pr\xF3ximos", agenda: "Agenda", featured: "Destacado", country: "Pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atr\xE1s", channelsFailed: "No pudimos cargar los canales.", noChannels: "No hay canales en este pa\xEDs." },
+  en: { liveTab: "Live", canalesTab: "Channels", ahora: "Now", proximos: "Upcoming", agenda: "Schedule", featured: "Featured", country: "Country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back", channelsFailed: "We couldn't load the channels.", noChannels: "No channels in this country." }
 };
 var isEs = () => !/^en/i.test(String(kino.lang || ""));
 var t = (key) => T[isEs() ? "es" : "en"][key] ?? key;
@@ -382,96 +392,111 @@ var CH_PICK = "chPick";
 
 // src/ui/rows.js
 var playGo = (e) => ({ go: { play: { ref: String(e.id), kind: "live", id: String(e.id), title: e.titulo } } });
-var pill = (key, text, bg, fg) => ({ type: "Row", key, padding: { x: 8, y: 4 }, radius: "small", background: bg, children: [
-  { type: "Text", key: key + "-t", style: "label", bold: true, ...fg ? { color: fg } : {}, text }
+var pill = (key, background, content) => ({ type: "Row", key, padding: { x: 8, y: 4 }, radius: "small", background, children: [
+  { type: "Text", key: key + "-t", style: "label", bold: true, ...content }
 ] });
+var badgeOf = (e) => e.live ? pill("badge-" + e.id, "primary", { text: t("live") }) : e.upcoming ? pill("badge-" + e.id, "warning", e.startMs ? { time: e.startMs, timeFormat: "relative" } : { text: e.hour }) : null;
 function eventCard(e) {
-  const badge = e.live ? pill("badge-" + e.id, t("live") + (e.liveMin != null ? " " + e.liveMin + "'" : ""), "primary", "onPrimary") : e.startsInMin != null ? pill("badge-" + e.id, (isEs() ? "EN " : "IN ") + e.startsInMin + " MIN", "warning") : null;
-  return { type: "Row", key: "ev-" + e.id, gap: 12, padding: 12, radius: "medium", background: e.live ? "primaryContainer" : "surface", crossAxisAlignment: "center", onTap: playGo(e), children: [
-    { type: "Column", key: "evTime-" + e.id, w: 54, crossAxisAlignment: "center", gap: 2, children: [
-      { type: "Text", key: "evHour-" + e.id, style: "h5", bold: true, ...e.live ? { color: "primary" } : {}, text: e.hour },
-      ...e.destacado ? [{ type: "Icon", key: "evFire-" + e.id, name: "whatshot", size: 16, color: "warning" }] : []
-    ] },
-    ...e.ligaLogo ? [crest("evLogo-" + e.id, e.ligaLogo, 40)] : [],
-    { type: "Column", key: "evText-" + e.id, flex: 1, gap: 2, children: [
-      { type: "Text", key: "evLiga-" + e.id, style: "label", color: "muted", maxLines: 1, text: (e.liga || "").toUpperCase() + (e.destacado ? " \xB7 " + t("featured") : "") },
-      { type: "Text", key: "evTitle-" + e.id, style: "body", bold: true, maxLines: 2, text: e.titulo }
-    ] },
-    ...badge ? [badge] : []
-  ] };
+  const badge = badgeOf(e);
+  return {
+    type: "Row",
+    key: "ev-" + e.id,
+    gap: 12,
+    padding: 16,
+    radius: "large",
+    crossAxisAlignment: "center",
+    onTap: playGo(e),
+    background: e.live ? "primaryContainer" : "surface",
+    ...e.live ? { border: { color: "primary" } } : {},
+    children: [
+      { type: "Column", key: "evTime-" + e.id, w: 48, crossAxisAlignment: "center", gap: 4, children: [
+        { type: "Text", key: "evHour-" + e.id, style: "body", bold: true, text: e.hour },
+        ...e.destacado ? [{ type: "Icon", key: "evFire-" + e.id, name: "bolt", size: 16, color: "warning" }] : []
+      ] },
+      ...e.ligaLogo ? [crest("evLogo-" + e.id, e.ligaLogo, 40)] : [],
+      { type: "Column", key: "evText-" + e.id, flex: 1, gap: 4, children: [
+        { type: "Text", key: "evLiga-" + e.id, style: "label", color: "muted", maxLines: 1, text: (e.liga || "").toUpperCase() },
+        { type: "Text", key: "evTitle-" + e.id, style: "body", bold: true, maxLines: 2, text: e.short || e.titulo }
+      ] },
+      ...badge ? [badge] : []
+    ]
+  };
 }
 var CHIPS = ["ahora", "proximos", "agenda"];
 var filterChips = (sel) => ({
-  type: "SingleChildScrollView",
+  type: "Chips",
   key: "chips",
-  direction: "horizontal",
-  gap: 8,
-  children: CHIPS.map((k) => ({
-    type: "Row",
-    key: "chip-" + k,
-    padding: { x: 16, y: 8 },
-    radius: "large",
-    background: sel === k ? "primary" : "surface",
-    onTap: { event: FILTER, arg: sel === k ? "" : k },
-    children: [
-      { type: "Text", key: "chipT-" + k, style: "label", bold: true, ...sel === k ? { color: "onPrimary" } : {}, text: t(k) }
-    ]
-  }))
+  onChange: FILTER,
+  ...sel ? { value: sel } : {},
+  options: CHIPS.map((k) => ({ value: k, label: T.es[k], labelEn: T.en[k] }))
 });
-var section = (sec) => ({ type: "Column", key: "sec-" + sec.kind, gap: 8, children: [
-  { type: "Text", key: "secTitle-" + sec.kind, style: "h4", bold: true, text: t(sec.kind).toUpperCase() },
+var SEC_ICON = { proximos: "schedule", agenda: "calendar" };
+var section = (sec) => ({ type: "Column", key: "sec-" + sec.kind, gap: 12, children: [
+  { type: "Row", key: "secHead-" + sec.kind, gap: 8, crossAxisAlignment: "center", children: [
+    sec.kind === "ahora" ? { type: "Text", key: "secDot-ahora", style: "label", color: "primary", text: "\u25CF" } : { type: "Icon", key: "secIcon-" + sec.kind, name: SEC_ICON[sec.kind], size: 16, color: "muted" },
+    { type: "Text", key: "secTitle-" + sec.kind, style: "label", bold: true, color: "muted", text: t(sec.kind).toUpperCase() }
+  ] },
   ...sec.items.map(eventCard)
 ] });
 
 // src/ui/hero.js
 var HERO_H = 240;
 function heroView(e) {
-  const [home3, away] = e.crests;
-  return { type: "Stack", key: "hero", h: HERO_H, radius: "medium", background: "surface", onTap: playGo(e), children: [
-    {
-      type: "Row",
-      key: "heroCrests",
-      mainAxisAlignment: "center",
-      crossAxisAlignment: "center",
-      gap: 24,
-      positioned: { top: 24, left: 0, right: 0 },
-      children: [home3 && crest("heroHome", home3, 96), away && crest("heroAway", away, 96)].filter(Boolean)
-    },
-    { type: "Column", key: "heroText", gap: 8, positioned: { left: 16, right: 16, bottom: 16 }, children: [
-      { type: "Row", key: "heroTag", alignSelf: "start", padding: { x: 8, y: 4 }, radius: "small", background: "primary", children: [
-        { type: "Text", key: "heroTagText", style: "label", bold: true, text: e.live ? t("live") : e.hour }
+  const pics = [...new Set(e.crests)].slice(0, 2);
+  const status = e.live ? pill("heroTag", "primary", { text: t("live") }) : pill("heroTag", "surfaceVariant", { text: e.hour });
+  return {
+    type: "Column",
+    key: "hero",
+    gap: 16,
+    padding: 16,
+    radius: "large",
+    crossAxisAlignment: "stretch",
+    onTap: playGo(e),
+    background: e.live ? "primaryContainer" : "surface",
+    ...e.live ? { border: { color: "primary" } } : {},
+    children: [
+      { type: "Row", key: "heroTop", gap: 8, crossAxisAlignment: "center", children: [
+        status,
+        ...e.startMs ? [{ type: "Text", key: "heroWhen", style: "label", color: "muted", time: e.startMs, timeFormat: "relative" }] : []
       ] },
-      { type: "Text", key: "heroTitle", style: "h1", bold: true, maxLines: 2, text: e.titulo },
-      { type: "Text", key: "heroSub", style: "caption", color: "muted", maxLines: 1, text: `${e.hour} \xB7 ${e.deporte ? e.deporte.nombre : BRAND.name}` }
-    ] }
-  ] };
+      ...pics.length ? [{
+        type: "Row",
+        key: "heroCrests",
+        mainAxisAlignment: "center",
+        crossAxisAlignment: "center",
+        gap: 32,
+        children: pics.map((u, i) => crest("heroPic" + i, u, 80))
+      }] : [],
+      { type: "Column", key: "heroText", gap: 4, children: [
+        { type: "Text", key: "heroLiga", style: "label", color: "muted", maxLines: 1, text: (e.liga || "").toUpperCase() },
+        { type: "Text", key: "heroTitle", style: "h4", bold: true, maxLines: 2, text: e.short || e.titulo }
+      ] }
+    ]
+  };
 }
 var heroSkeleton = () => ({ type: "Skeleton", key: "heroSkel", shape: "card", h: HERO_H });
 
 // src/ui/channels.js
-var countryChip = (c, sel) => ({
-  type: "Row",
-  key: "cc-" + c.id,
-  padding: { x: 14, y: 8 },
-  radius: "large",
-  background: sel === c.id ? "primary" : "surface",
-  onTap: { event: CH_PICK, arg: c.id },
-  children: [
-    { type: "Text", key: "ccT-" + c.id, style: "label", bold: true, ...sel === c.id ? { color: "onPrimary" } : {}, text: c.name }
-  ]
+var countryPicker = (countries, sel) => ({
+  type: "DropdownButton",
+  key: "ccPick",
+  label: T.es.country,
+  labelEn: T.en.country,
+  onChange: CH_PICK,
+  ...sel ? { value: sel } : {},
+  options: countries.map((c) => ({ value: c.id, label: c.count ? `${c.name} (${c.count})` : c.name }))
 });
 var channelCard = (c) => ({
   type: "Column",
   key: "ch-" + c.id,
   flex: 1,
   gap: 8,
-  padding: 12,
-  radius: "medium",
-  background: "surface",
   onTap: { go: { play: { ref: chRef(c.id), kind: "live", id: String(c.id), title: c.title } } },
   children: [
-    c.logo ? crest("chLogo-" + c.id, c.logo, 56) : { type: "Icon", key: "chIcon-" + c.id, name: "live_tv", size: 40 },
-    { type: "Text", key: "chName-" + c.id, style: "caption", maxLines: 2, align: "center", text: c.title }
+    { type: "Row", key: "chBox-" + c.id, h: 96, padding: 12, radius: "large", background: "surfaceVariant", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [
+      c.logo ? { type: "Image", key: "chLogo-" + c.id, url: c.logo, fit: "contain", h: 64, alt: "", altEn: "" } : { type: "Icon", key: "chIcon-" + c.id, name: "tv", size: 40 }
+    ] },
+    { type: "Text", key: "chName-" + c.id, style: "body", bold: true, maxLines: 2, text: c.title }
   ]
 });
 var grid2 = (nodes) => {
@@ -479,12 +504,12 @@ var grid2 = (nodes) => {
   for (let i = 0; i < nodes.length; i += 2) {
     const pair = nodes.slice(i, i + 2);
     if (pair.length === 1) pair.push({ type: "Column", key: "chPad-" + i, flex: 1, children: [] });
-    rows.push({ type: "Row", key: "chRow-" + i, gap: 12, crossAxisAlignment: "stretch", children: pair });
+    rows.push({ type: "Row", key: "chRow-" + i, gap: 16, crossAxisAlignment: "start", children: pair });
   }
   return rows;
 };
 var canalesView = (countries, selected, channels) => [
-  { type: "SingleChildScrollView", key: "ccRow", direction: "horizontal", gap: 8, children: (countries || []).map((c) => countryChip(c, selected)) },
+  ...countries && countries.length ? [countryPicker(countries, selected)] : [],
   ...channels && channels.length ? grid2(channels.map(channelCard)) : [{ type: "Text", key: "noCh", text: t("noChannels"), color: "muted" }]
 ];
 
@@ -534,7 +559,8 @@ async function homeStep(ev, deps = {}) {
 }
 async function navStep(ev, deps = {}) {
   const name = ev && ev.name;
-  const arg = ev && (ev.value != null ? ev.value : ev.arg);
+  const raw = ev && (ev.value != null ? ev.value : ev.arg);
+  const arg = Array.isArray(raw) ? raw[0] : raw;
   const countriesOf = deps.loadCountries || categories;
   const channelsIn = deps.channelsOf || channelsOf;
   if (name === FILTER) {

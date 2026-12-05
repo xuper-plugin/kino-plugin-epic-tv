@@ -4,10 +4,10 @@ import { home, homeStep, navStep, resolveEvent, HOME_TICK, HOME_RETRY } from "..
 import { TAB, FILTER, CH_PICK } from "../src/nav.js";
 
 const ev = (id, o = {}) => ({ id, hour: "20:00", titulo: "A vs B", description: "d", crests: ["https://x/a.png", "https://x/b.png"],
-  destacado: false, live: false, upcoming: false, liga: "Premier", ligaLogo: "https://x/l.png", liveMin: null, startsInMin: null,
+  destacado: false, live: false, upcoming: false, later: false, liga: "Premier", ligaLogo: "https://x/l.png", startMs: 1796479200000,
   deporte: { clave: "futbol", nombre: "Fútbol" }, ref: { channels: [{ url: "https://e/1" }] }, ...o });
 const agenda = { date: "2026-12-04", zona_hora: "x", events: [
-  ev("1", { live: true, destacado: true, liveMin: 4 }), ev("2", { upcoming: true, startsInMin: 26 }), ev("3")] };
+  ev("1", { live: true, destacado: true }), ev("2", { upcoming: true }), ev("3", { later: true })] };
 const loadAgenda = async () => agenda;
 
 const kids = (n) => [].concat(n.children || [], n.body || [], n.items || [], n.bottomNavigationBar || [], n.appBar || [], n.leading || [], n.title || []).filter(Boolean);
@@ -55,10 +55,14 @@ test("live view: hero, chips, the three sections, playable cards (ES)", async ()
   const t = home({ state });
   assert.ok(keys(t).includes("hero"));
   const ts = texts(t);
-  for (const s of ["AHORA", "PRÓXIMOS", "AGENDA", "Ahora", "Próximos", "Agenda"]) assert.ok(ts.includes(s), s);
+  for (const s of ["AHORA", "PRÓXIMOS", "AGENDA"]) assert.ok(ts.includes(s), s);
   assert.ok(ts.includes("A vs B"));
-  assert.ok(ts.includes("EN VIVO 4'"), "live badge with minutes");
-  assert.ok(ts.includes("EN 26 MIN"), "upcoming badge");
+  const chips = flat(t).find((n) => n.type === "Chips");
+  assert.deepEqual(chips.options.map((o) => [o.value, o.label, o.labelEn]), [["ahora", "Ahora", "Now"], ["proximos", "Próximos", "Upcoming"], ["agenda", "Agenda", "Schedule"]]);
+  assert.equal(chips.value, undefined); // nothing picked: every section shows
+  assert.equal(flat(t).find((n) => n.key === "badge-1-t").text, "EN VIVO");
+  const soon = flat(t).find((n) => n.key === "badge-2-t"); // Kino writes and refreshes "en 26 min" from the kick-off
+  assert.deepEqual([soon.time, soon.timeFormat], [1796479200000, "relative"]);
   const card = flat(t).find((n) => n.key === "ev-1");
   assert.deepEqual(card.onTap.go.play, { ref: "1", kind: "live", id: "1", title: "A vs B" });
 });
@@ -90,8 +94,10 @@ test("TAB to canales loads countries + the default country's channels", async ()
   assert.deepEqual(r.state.countries, countries);
   assert.deepEqual(r.state.channels.map((c) => c.id), ["c1", "c2"]);
   const t = home({ state: r.state });
-  const sel = flat(t).find((n) => n.key === "cc-CO");
-  assert.equal(sel.background, "primary");
+  const pick = flat(t).find((n) => n.type === "DropdownButton");
+  assert.equal(pick.value, "CO");
+  assert.equal(pick.onChange, CH_PICK);
+  assert.deepEqual(pick.options.map((o) => o.value), ["CO", "AR"]);
   const card = flat(t).find((n) => n.key === "ch-c1");
   assert.deepEqual(card.onTap.go.play, { ref: "ch:c1", kind: "live", id: "c1", title: "Win Sports" });
 });
@@ -108,6 +114,12 @@ test("TAB back to live reloads the agenda and clears the filter", async () => {
   assert.equal(r.state.tab, "live");
   assert.equal(r.state.filter, null);
   assert.equal(r.state.agenda.events.length, 3);
+});
+
+test("FILTER takes the Chips pick as a string or a one-item list; deselecting clears it", async () => {
+  assert.equal((await navStep({ name: FILTER, value: ["agenda"] }, { loadAgenda })).state.filter, "agenda");
+  assert.equal((await navStep({ name: FILTER, value: "ahora" }, { loadAgenda })).state.filter, "ahora");
+  assert.equal((await navStep({ name: FILTER, value: [] }, { loadAgenda })).state.filter, null);
 });
 
 test("FILTER sets the filter and keeps the agenda", async () => {

@@ -58,7 +58,8 @@ export async function homeStep(ev, deps = {}) {
 /** Tab switch, live-tab chip filter, and country selection. Each returns the full state for its view. */
 export async function navStep(ev, deps = {}) {
   const name = ev && ev.name;
-  const arg = ev && (ev.value != null ? ev.value : ev.arg);
+  const raw = ev && (ev.value != null ? ev.value : ev.arg);
+  const arg = Array.isArray(raw) ? raw[0] : raw; // Chips may report its pick as a one-item list
   const countriesOf = deps.loadCountries || loadCountries;
   const channelsIn = deps.channelsOf || channelsOf;
 

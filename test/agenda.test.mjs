@@ -56,16 +56,37 @@ test("sections: ahora only live, proximos only upcoming (sorted), agenda the res
   assert.deepEqual(prox.items.map((i) => i.hour), ["21:00", "21:30"]);
 });
 
-test("normalize derives liga, league logo and live/next minutes", async () => {
+test("normalize derives liga, league logo, kick-off and a title without the league prefix", async () => {
   queueMenu();
   const secs = sections(await loadAgenda(NOW));
   const live = secs[0].items[0];
   assert.ok(live.liga && typeof live.liga === "string");
-  assert.equal(typeof live.liveMin, "number");
-  assert.ok(live.liveMin >= 0);
-  const next = secs[1].items[0];
-  assert.ok(next.startsInMin > 0);
+  assert.equal(live.startMs, (S - 1200) * 1000); // LIVE fixture: t_ahora = S-1200
   assert.ok(/^https?:\/\//.test(live.ligaLogo) || live.ligaLogo === "");
+  for (const it of secs.flatMap((s) => s.items)) assert.ok(!it.short.toLowerCase().startsWith(it.liga.toLowerCase() + ":"), it.short);
+});
+
+// Real /menu shape: once a match starts Epic zeroes t_proximo/t_ahora and nulls t_jugado (end unknown).
+test("a started match (t_ahora 0, t_jugado null, not ended) is live, in Ahora, and is the hero", async () => {
+  const started = { ...fixture.events[0], id: "started", date: "2026-12-05", hour: "07:30", titulo: "Premier League: Chelsea vs Liverpool",
+    filtro_liga: { clave: "pl", nombre: "Premier League" }, oculto: false, ended: false, senal: "ok", destacado: true,
+    t_proximo: 0, t_ahora: 0, t_jugado: null };
+  const later = { ...visible[4], id: "laterDest", destacado: true }; // a featured match at 23:00 must not win the hero
+  kino.__queue.push({ body: JSON.stringify({ ...fixture, events: [later, started] }) });
+  const a = await loadAgenda(NOW);
+  const [ahora, , agenda] = sections(a);
+  assert.deepEqual(ahora.items.map((e) => e.id), ["started"]);
+  assert.ok(!agenda.items.some((e) => e.id === "started"));
+  const e = ahora.items[0];
+  assert.equal(e.short, "Chelsea vs Liverpool");
+  assert.equal(e.startMs, Date.UTC(2026, 11, 5, 12, 30)); // 07:30 Bogotá = 12:30 UTC
+  assert.equal(heroEvent(a).id, "started");
+});
+
+test("a match whose end passed but is not flagged ended shows in no section", async () => {
+  queueMenu();
+  const all = sections(await loadAgenda(NOW)).flatMap((s) => s.items);
+  assert.ok(!all.some((e) => e.id === visible[5].id)); // PAST fixture
 });
 
 test("relative dibujo is host-prefixed, absolute escudo untouched", async () => {
