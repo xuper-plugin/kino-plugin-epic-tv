@@ -1,4 +1,4 @@
-import { resolve } from "./api/epic.js";
+import { resolve, isEpicHost, playHeaders } from "./api/epic.js";
 
 export const UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 
@@ -36,7 +36,10 @@ export async function resolvePlay(opts, resolveFn = resolve) {
     if (tries++ >= MAX_TRIES) break;
     try {
       const r = await resolveFn(o.embed);
-      if (r && r.stream) return [{ url: r.stream, label: o.label, headers: { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB } }];
+      if (r && r.stream) {
+        const headers = isEpicHost(r.stream) ? await playHeaders() : { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB };
+        return [{ url: r.stream, label: o.label, headers }];
+      }
     } catch (e) {
       lastErr = e;
       if (e && /\b429\b/.test(String(e.message))) break;

@@ -104,3 +104,13 @@ export const canales = () => apiGet("/canales?dev=0&v=" + APP_VERSION + "&receta
 export const paises = () => apiGet("/paises");
 export async function cuenta(pais = "") { return apiGet("/cuenta?id=" + (await aparato()) + "&pais=" + encodeURIComponent(pais)); }
 export const resolve = (embedUrl) => apiGet("/resolve?url=" + encodeURIComponent(embedUrl));
+
+const EPIC_HOST_RE = new RegExp("^https?://(" + FALLBACKS.map((h) => h.replace(/^https?:\/\//, "").replace(/\./g, "\\.")).join("|") + ")(?:[:/]|$)");
+/** True for Epic's own streams (perelman HLS lives on the API host and needs the API auth to fetch). */
+export const isEpicHost = (url) => EPIC_HOST_RE.test(url || "");
+
+/** Player headers for an Epic-hosted stream: its m3u8 needs X-Cred/X-Aparato, like every API call. */
+export async function playHeaders() {
+  const cred = kino.storage.get("cred") || (await register());
+  return { "X-Cred": cred, "X-Aparato": await aparato(), "User-Agent": UA_APP };
+}

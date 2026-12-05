@@ -51,3 +51,15 @@ test("resolvePlay omits Referer when the source has no ref, keeps User-Agent", a
   assert.deepEqual(s.headers, { "User-Agent": UA_WEB });
   assert.equal("Referer" in s.headers, false);
 });
+
+test("Epic-hosted streams carry the API auth (X-Cred/X-Aparato); external ones carry Referer", async () => {
+  kino.storage.set("cred", "a.b.1." + "0".repeat(64));
+  kino.storage.set("aparato", "abc12345");
+  const [epic] = await resolvePlay([{ n: 1, label: "O1", embed: "x" }], async () => ({ stream: "https://playlatam.site/perelman/espn2.m3u8", ref: "" }));
+  assert.equal(epic.headers["X-Cred"], "a.b.1." + "0".repeat(64));
+  assert.equal(epic.headers["X-Aparato"], "abc12345");
+  assert.equal("Referer" in epic.headers, false);
+  const [ext] = await resolvePlay([{ n: 1, label: "O1", embed: "x" }], async () => ({ stream: "https://cdn.ext/live.m3u8", ref: "http://r/" }));
+  assert.equal(ext.headers.Referer, "http://r/");
+  assert.equal("X-Cred" in ext.headers, false);
+});

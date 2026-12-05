@@ -144,6 +144,12 @@ async function menu() {
 }
 var canales = () => apiGet("/canales?dev=0&v=" + APP_VERSION + "&recetas=aparte&forma=2");
 var resolve = (embedUrl) => apiGet("/resolve?url=" + encodeURIComponent(embedUrl));
+var EPIC_HOST_RE = new RegExp("^https?://(" + FALLBACKS.map((h) => h.replace(/^https?:\/\//, "").replace(/\./g, "\\.")).join("|") + ")(?:[:/]|$)");
+var isEpicHost = (url) => EPIC_HOST_RE.test(url || "");
+async function playHeaders() {
+  const cred = kino.storage.get("cred") || await register();
+  return { "X-Cred": cred, "X-Aparato": await aparato(), "User-Agent": UA_APP };
+}
 
 // src/data/agenda.js
 var HOST = "https://playlatam.site";
@@ -284,7 +290,10 @@ async function resolvePlay(opts, resolveFn = resolve) {
     if (tries++ >= MAX_TRIES) break;
     try {
       const r = await resolveFn(o.embed);
-      if (r && r.stream) return [{ url: r.stream, label: o.label, headers: { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB } }];
+      if (r && r.stream) {
+        const headers = isEpicHost(r.stream) ? await playHeaders() : { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB };
+        return [{ url: r.stream, label: o.label, headers }];
+      }
     } catch (e) {
       lastErr = e;
       if (e && /\b429\b/.test(String(e.message))) break;
