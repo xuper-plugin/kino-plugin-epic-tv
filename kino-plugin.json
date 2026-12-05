@@ -1,7 +1,7 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -12,7 +12,7 @@
   "categories": [
     "tv"
   ],
-  "color": "#E50914",
+  "color": "#3A5BFF",
   "capabilities": [
     "home",
     "channels",
