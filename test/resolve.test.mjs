@@ -42,6 +42,13 @@ test("resolvePlay aborts on 429 instead of hammering the rest", async () => {
   assert.deepEqual(seen, ["e1"]); // one 429 stops the loop
 });
 
+test("resolvePlay stops on a 5xx: Epic is down on every host, other sources would fail too", async () => {
+  const seen = [];
+  const fake = async (e) => { seen.push(e); throw new Error("Epic /resolve?url=x: HTTP 502"); };
+  await assert.rejects(resolvePlay(three, fake), /502/);
+  assert.deepEqual(seen, ["e1"]);
+});
+
 test("resolvePlay throws when none resolve", async () => {
   await assert.rejects(resolvePlay(three, async () => ({})), /No/);
 });

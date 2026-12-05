@@ -73,10 +73,25 @@ test("aparato is stable", async () => {
   assert.equal(await aparato(), a);
 });
 
-test("HTTP 500 throws without clearing cred or re-registering", async () => {
+test("a 5xx moves on to the next host; a host that works answers", async () => {
   kino.storage.set("cred", CRED);
-  q({ status: 500, body: "boom" });
+  q({ status: 502, body: "bad gateway" }, ok(cif1({ y: 2 }, K)));
+  assert.deepEqual(await apiGet("/menu"), { y: 2 });
+  assert.match(kino.__calls[1].url, /^https:\/\/api\.entrada-sur\.workers\.dev\/menu/);
+});
+
+test("429 does not move on: the limit is per IP, every host would refuse too", async () => {
+  kino.storage.set("cred", CRED);
+  q({ status: 429, body: "slow down" });
+  await assert.rejects(apiGet("/menu"), /HTTP 429/);
+  assert.equal(kino.__calls.length, 1);
+});
+
+test("HTTP 500 on every host throws once each, without clearing cred or re-registering", async () => {
+  kino.storage.set("cred", CRED);
+  for (let i = 0; i < FALLBACKS.length; i++) q({ status: 500, body: "boom" });
   await assert.rejects(apiGet("/paises"), /HTTP 500/);
+  assert.equal(kino.__calls.length, FALLBACKS.length);
   assert.equal(kino.__calls.filter((c) => c.url.includes("/registrar")).length, 0);
   assert.equal(kino.storage.get("cred"), CRED);
 });

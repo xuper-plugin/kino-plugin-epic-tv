@@ -26,16 +26,20 @@ export async function aparato() {
   return id;
 }
 
-// Tries each host in order; a thrown fetch (network) moves to the next one.
+// Tries each host in order, once: a thrown fetch (network) or a 5xx (that host's backend down) moves to the next.
+// Anything else answers, 429 included (Epic limits per IP, so every host would refuse too). All 5xx: the last one.
 async function hostFetch(path, headers) {
-  let last;
+  let last, down;
   for (const host of FALLBACKS) {
     const m = IPV4.exec(host);
     if (m && kino.fetchConnectTo !== true) continue;
     try {
-      return await kino.fetch((m ? DOMAIN : host) + path, { method: "GET", headers, ...(m ? { connectTo: m[1] } : {}) });
+      const resp = await kino.fetch((m ? DOMAIN : host) + path, { method: "GET", headers, ...(m ? { connectTo: m[1] } : {}) });
+      if (resp.status < 500) return resp;
+      down = resp;
     } catch (e) { last = e; }
   }
+  if (down) return down;
   throw last || new Error("Epic: no host reachable");
 }
 

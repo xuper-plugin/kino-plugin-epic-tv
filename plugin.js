@@ -67,16 +67,19 @@ async function aparato() {
   return id;
 }
 async function hostFetch(path, headers) {
-  let last;
+  let last, down;
   for (const host of FALLBACKS) {
     const m = IPV4.exec(host);
     if (m && kino.fetchConnectTo !== true) continue;
     try {
-      return await kino.fetch((m ? DOMAIN : host) + path, { method: "GET", headers, ...m ? { connectTo: m[1] } : {} });
+      const resp = await kino.fetch((m ? DOMAIN : host) + path, { method: "GET", headers, ...m ? { connectTo: m[1] } : {} });
+      if (resp.status < 500) return resp;
+      down = resp;
     } catch (e) {
       last = e;
     }
   }
+  if (down) return down;
   throw last || new Error("Epic: no host reachable");
 }
 var bytesOf = (resp) => fromB64(resp.base64());
@@ -311,7 +314,7 @@ async function resolvePlay(opts, resolveFn = resolve) {
       }
     } catch (e) {
       lastErr = e;
-      if (e && /\b429\b/.test(String(e.message))) break;
+      if (e && /\bHTTP (429|5\d\d)\b/.test(String(e.message))) break;
     }
   }
   throw new Error("No playable source: no option resolved to a stream" + (lastErr ? " (" + lastErr.message + ")" : ""));

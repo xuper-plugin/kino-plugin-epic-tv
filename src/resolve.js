@@ -45,7 +45,7 @@ export async function resolvePlay(opts, resolveFn = resolve) {
       try { kino.log(`resolve ${o.label} (${String(o.embed).replace(/^https?:\/\/([^/]+).*/, "$1")}): ${why}`); } catch { /* no log */ }
     } catch (e) {
       lastErr = e;
-      if (e && /\b429\b/.test(String(e.message))) break;
+      if (e && /\bHTTP (429|5\d\d)\b/.test(String(e.message))) break; // limited, or Epic down on every host
     }
   }
   throw new Error("No playable source: no option resolved to a stream" + (lastErr ? " (" + lastErr.message + ")" : ""));
