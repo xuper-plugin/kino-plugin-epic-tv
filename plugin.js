@@ -262,7 +262,7 @@ function shell(body, root = {}) {
       dense: true,
       divider: false,
       leading: { type: "IconButton", key: "close", icon: "arrow_back", labelText: "Atr\xE1s", labelTextEn: "Back", onPressed: { go: { close: true } } },
-      title: { type: "Text", key: "wordmark", text: BRAND.name, style: "h5", bold: true, color: BRAND.color }
+      title: { type: "Text", key: "wordmark", text: BRAND.name, style: "h5", bold: true, color: "primary" }
     },
     body: { type: "SingleChildScrollView", key: "home-scroll", flex: 1, children: [
       { type: "Column", key: "homeBody", gap: 24, padding: { top: 0, bottom: 24, start: 16, end: 16 }, crossAxisAlignment: "stretch", children: body }
@@ -277,7 +277,7 @@ var crest = (key, url, h = 48) => ({ type: "Image", key, url, fit: "contain", h,
 var playGo = (e) => ({ go: { play: { ref: String(e.id), kind: "live", id: String(e.id), title: e.titulo } } });
 function eventCard(e, rowKey) {
   return { type: "Column", key: `card-${rowKey}-${e.id}`, w: 160, gap: 8, padding: 8, radius: "medium", background: "surface", onTap: playGo(e), children: [
-    { type: "Text", key: `cardHour-${rowKey}-${e.id}`, style: "label", bold: true, color: e.live ? BRAND.color : "muted", text: e.live ? t("live") : e.hour },
+    { type: "Text", key: `cardHour-${rowKey}-${e.id}`, style: "label", bold: true, color: e.live ? "primary" : "muted", text: e.live ? t("live") : e.hour },
     {
       type: "Row",
       key: `cardCrests-${rowKey}-${e.id}`,
@@ -380,7 +380,11 @@ async function resolveEvent(id, deps = {}) {
   const a = await (deps.loadAgenda || loadAgenda)(Date.now());
   const e = a.events.find((x) => String(x.id) === String(id));
   if (!e) throw new Error("event not found: " + id);
-  return { streams: await (deps.resolvePlay || resolvePlay)(options(e.ref)) };
+  const list = await (deps.resolvePlay || resolvePlay)(options(e.ref));
+  if (!list.length) throw new Error("No playable source");
+  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
+  const [first, ...rest] = list;
+  return { ...pick(first), alternatives: rest.map(pick) };
 }
 
 // src/plugin.js

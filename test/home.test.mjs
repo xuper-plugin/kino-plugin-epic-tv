@@ -60,8 +60,11 @@ test("fixed titles are EN when the app language is en; sport titles pass through
   assert.ok(!ts.includes("En vivo ahora"));
 });
 
-test("resolveEvent returns the live stream list from the event's options", async () => {
-  const s = await resolveEvent("1", { loadAgenda, resolvePlay: async (o) => o.map((x) => ({ url: "u" + x.n, label: x.label, headers: {} })) });
-  assert.equal(s.streams.length, 1);
-  assert.equal(s.streams[0].url, "u1");
+test("resolveEvent returns a KinoStream: first source on top, the rest as alternatives", async () => {
+  const list = [1, 2, 3].map((n) => ({ url: "u" + n, label: "Opción " + n, headers: { Referer: "r" + n } }));
+  const s = await resolveEvent("1", { loadAgenda, resolvePlay: async () => list });
+  assert.equal(s.url, "u1");
+  assert.deepEqual(s.headers, { Referer: "r1" });
+  assert.deepEqual(s.alternatives.map((a) => a.url), ["u2", "u3"]);
+  assert.equal(s.streams, undefined);
 });

@@ -46,5 +46,9 @@ export async function resolveEvent(id, deps = {}) {
   const a = await (deps.loadAgenda || realLoad)(Date.now());
   const e = a.events.find((x) => String(x.id) === String(id));
   if (!e) throw new Error("event not found: " + id);
-  return { streams: await (deps.resolvePlay || realPlay)(options(e.ref)) };
+  const list = await (deps.resolvePlay || realPlay)(options(e.ref));
+  if (!list.length) throw new Error("No playable source");
+  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
+  const [first, ...rest] = list;
+  return { ...pick(first), alternatives: rest.map(pick) };
 }

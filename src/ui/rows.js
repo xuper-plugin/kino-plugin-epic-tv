@@ -1,4 +1,3 @@
-import { BRAND } from "../brand.js";
 import { crest } from "./art.js";
 import { t } from "../i18n.js";
 
@@ -8,7 +7,7 @@ export const playGo = (e) => ({ go: { play: { ref: String(e.id), kind: "live", i
 /** One event card: hour (or LIVE badge), the crests and the title. */
 export function eventCard(e, rowKey) {
   return { type: "Column", key: `card-${rowKey}-${e.id}`, w: 160, gap: 8, padding: 8, radius: "medium", background: "surface", onTap: playGo(e), children: [
-    { type: "Text", key: `cardHour-${rowKey}-${e.id}`, style: "label", bold: true, color: e.live ? BRAND.color : "muted", text: e.live ? t("live") : e.hour },
+    { type: "Text", key: `cardHour-${rowKey}-${e.id}`, style: "label", bold: true, color: e.live ? "primary" : "muted", text: e.live ? t("live") : e.hour },
     { type: "Row", key: `cardCrests-${rowKey}-${e.id}`, gap: 8, mainAxisAlignment: "center",
       children: e.crests.slice(0, 2).map((u, i) => crest(`cardCrest-${rowKey}-${e.id}-${i}`, u, 48)) },
     { type: "Text", key: `cardTitle-${rowKey}-${e.id}`, style: "caption", maxLines: 2, text: e.titulo }] };
