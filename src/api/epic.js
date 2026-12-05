@@ -43,7 +43,14 @@ const bytesOf = (resp) => fromB64(resp.base64());
 const isCif1 = (b) => b.length > 4 && b[0] === 0x43 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x31;
 const utf8 = (b) => new TextDecoder().decode(b);
 
-export async function register() {
+let inflight = null;
+// Single-flight: concurrent callers share one /registrar request.
+export function register() {
+  if (!inflight) inflight = doRegister().finally(() => { inflight = null; });
+  return inflight;
+}
+
+async function doRegister() {
   const resp = await hostFetch("/registrar", {
     "X-Llave": kino.secret("epicHeader"),
     "X-Aparato": await aparato(),
@@ -68,7 +75,8 @@ class AuthError extends Error {}
 async function attempt(path) {
   const cred = kino.storage.get("cred") || (await register());
   const resp = await hostFetch(path, { "X-Cred": cred, "X-Aparato": await aparato(), "X-Cif": "1", "User-Agent": UA_APP });
-  if (!resp.ok) throw new AuthError("Epic " + path + ": HTTP " + resp.status);
+  if (resp.status === 401 || resp.status === 403) throw new AuthError("Epic " + path + ": HTTP " + resp.status);
+  if (!resp.ok) throw new Error("Epic " + path + ": HTTP " + resp.status);
   try {
     if (path.startsWith("/resolve")) return resp.json();
     const bytes = bytesOf(resp);

@@ -72,3 +72,18 @@ test("aparato is stable", async () => {
   assert.match(a, /^[0-9a-f]{8}$/);
   assert.equal(await aparato(), a);
 });
+
+test("HTTP 500 throws without clearing cred or re-registering", async () => {
+  kino.storage.set("cred", CRED);
+  q({ status: 500, body: "boom" });
+  await assert.rejects(apiGet("/paises"), /HTTP 500/);
+  assert.equal(kino.__calls.filter((c) => c.url.includes("/registrar")).length, 0);
+  assert.equal(kino.storage.get("cred"), CRED);
+});
+
+test("parallel cold-start apiGets register exactly once", async () => {
+  q(ok(CRED), ok(JSON.stringify({ a: 1 })), ok(JSON.stringify({ a: 1 })));
+  const r = await Promise.all([apiGet("/paises"), apiGet("/canales")]);
+  assert.deepEqual(r, [{ a: 1 }, { a: 1 }]);
+  assert.equal(kino.__calls.filter((c) => c.url.includes("/registrar")).length, 1);
+});
