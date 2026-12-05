@@ -304,6 +304,11 @@ async function resolvePlay(opts, resolveFn = resolve) {
         const headers = isEpicHost(r.stream) ? await playHeaders() : { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB };
         return [{ url: r.stream, label: o.label, headers }];
       }
+      const why = r && (r.error || r.mensaje || r.message) || JSON.stringify(r).slice(0, 120);
+      try {
+        kino.log(`resolve ${o.label} (${String(o.embed).replace(/^https?:\/\/([^/]+).*/, "$1")}): ${why}`);
+      } catch {
+      }
     } catch (e) {
       lastErr = e;
       if (e && /\b429\b/.test(String(e.message))) break;
