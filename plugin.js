@@ -358,8 +358,8 @@ function shell(body, root = {}, nav = null) {
   };
 }
 var tabBar = (value, tabEvent) => ({ type: "NavigationBar", key: "tabs", value, onChanged: tabEvent, items: [
-  { key: "live", icon: "live_tv", label: T.es.liveTab, labelEn: T.en.liveTab },
-  { key: "canales", icon: "grid_view", label: T.es.canalesTab, labelEn: T.en.canalesTab }
+  { key: "live", icon: "tv", label: T.es.liveTab, labelEn: T.en.liveTab },
+  { key: "canales", icon: "list", label: T.es.canalesTab, labelEn: T.en.canalesTab }
 ] });
 
 // src/ui/art.js
