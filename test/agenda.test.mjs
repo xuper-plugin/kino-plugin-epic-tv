@@ -1,7 +1,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadAgenda, heroEvent, rows, hostUrl, __resetCache } from "../src/data/agenda.js";
+import { loadAgenda, heroEvent, sections, hostUrl, __resetCache } from "../src/data/agenda.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/menu.json", import.meta.url), "utf8"));
 const NOW = 1796447136 * 1000; // fixture capture time; ms
@@ -33,37 +33,39 @@ beforeEach(() => {
   kino.storage.set("aparato", "deadbeef");
 });
 
-test("hidden/ended/sin_link events are excluded from every row", async () => {
+test("hidden/ended/sin_link events are excluded from every section", async () => {
   queueMenu();
   const a = await loadAgenda(NOW);
   const bad = new Set(raw.filter((e) => e.oculto || e.ended || e.senal === "sin_link").map((e) => e.id));
   assert.ok(bad.size > 0);
-  const all = rows(a).flatMap((r) => r.items);
+  const all = sections(a).flatMap((s) => s.items);
   assert.ok(all.length > 0);
   for (const it of all) assert.ok(!bad.has(it.id), it.id);
 });
 
-test("liveNow holds only live; upcoming only upcoming, sorted by hour", async () => {
+test("sections: ahora only live, proximos only upcoming (sorted), agenda the rest", async () => {
   queueMenu();
-  const rs = rows(await loadAgenda(NOW));
+  const secs = sections(await loadAgenda(NOW));
   const byId = new Map(raw.map((e) => [e.id, e]));
-  const live = rs.find((r) => r.kind === "liveNow");
-  const up = rs.find((r) => r.kind === "upcoming");
-  assert.equal(rs[0], live); assert.equal(rs[1], up);
-  for (const it of live.items) assert.ok(byId.get(it.id).t_ahora <= S && S < byId.get(it.id).t_jugado);
-  for (const it of up.items) { const e = byId.get(it.id); assert.ok(e.t_proximo <= S && S < e.t_ahora); }
-  assert.deepEqual(live.items.map((i) => i.id).sort(), visible.slice(0, 2).map((e) => e.id).sort());
-  assert.deepEqual(up.items.map((i) => i.hour), ["21:00", "21:30"]);
-  const hours = up.items.map((i) => i.hour);
-  assert.deepEqual(hours, [...hours].sort());
+  assert.deepEqual(secs.map((s) => s.kind), ["ahora", "proximos", "agenda"]);
+  const [ahora, prox, agenda] = secs;
+  for (const it of ahora.items) assert.ok(byId.get(it.id).t_ahora <= S && S < byId.get(it.id).t_jugado);
+  for (const it of prox.items) { const e = byId.get(it.id); assert.ok(e.t_proximo <= S && S < e.t_ahora); }
+  for (const it of agenda.items) assert.ok(!it.live && !it.upcoming);
+  assert.deepEqual(ahora.items.map((i) => i.id).sort(), visible.slice(0, 2).map((e) => e.id).sort());
+  assert.deepEqual(prox.items.map((i) => i.hour), ["21:00", "21:30"]);
 });
 
-test("sport rows are titled by deporte.nombre", async () => {
+test("normalize derives liga, league logo and live/next minutes", async () => {
   queueMenu();
-  const rs = rows(await loadAgenda(NOW)).filter((r) => r.kind === "sport");
-  assert.ok(rs.length > 0);
-  const names = new Map(raw.map((e) => [e.deporte.clave, e.deporte.nombre]));
-  for (const r of rs) assert.equal(r.title, names.get(r.key));
+  const secs = sections(await loadAgenda(NOW));
+  const live = secs[0].items[0];
+  assert.ok(live.liga && typeof live.liga === "string");
+  assert.equal(typeof live.liveMin, "number");
+  assert.ok(live.liveMin >= 0);
+  const next = secs[1].items[0];
+  assert.ok(next.startsInMin > 0);
+  assert.ok(/^https?:\/\//.test(live.ligaLogo) || live.ligaLogo === "");
 });
 
 test("relative dibujo is host-prefixed, absolute escudo untouched", async () => {
@@ -72,9 +74,9 @@ test("relative dibujo is host-prefixed, absolute escudo untouched", async () => 
   queueMenu();
   const a = await loadAgenda(NOW);
   const withShield = visible.find((e) => e.escudo_local);
-  const crests = rows(a).flatMap((r) => r.items).find((i) => i.id === withShield.id).crests;
+  const crests = sections(a).flatMap((s) => s.items).find((i) => i.id === withShield.id).crests;
   assert.ok(crests.includes(withShield.escudo_local));
-  const all = rows(a).flatMap((r) => r.items).flatMap((i) => i.crests);
+  const all = sections(a).flatMap((s) => s.items).flatMap((i) => i.crests);
   assert.ok(all.every((u) => /^https?:\/\//.test(u)));
   assert.ok(all.some((u) => u.startsWith("https://playlatam.site/")));
 });

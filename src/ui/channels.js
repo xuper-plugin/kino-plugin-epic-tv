@@ -3,13 +3,10 @@ import { t } from "../i18n.js";
 import { chRef } from "../live.js";
 import { CH_PICK } from "../nav.js";
 
-const header = (key, title) => ({ type: "Text", key, style: "h4", bold: true, text: title });
-
-// A tappable country row: name + channel count. arg carries the country code to CH_PICK.
-const countryTile = (c) => ({ type: "Row", key: "country-" + c.id, gap: 12, padding: 14, radius: "medium", background: "surface", crossAxisAlignment: "center",
+// A country chip; tapping it (arg = country code) loads that country's channels.
+const countryChip = (c, sel) => ({ type: "Row", key: "cc-" + c.id, padding: { x: 14, y: 8 }, radius: "large", background: sel === c.id ? "primary" : "surface",
   onTap: { event: CH_PICK, arg: c.id }, children: [
-    { type: "Text", key: "countryName-" + c.id, style: "h5", flex: 1, text: c.name },
-    { type: "Text", key: "countryCount-" + c.id, style: "label", color: "muted", text: String(c.count) }] });
+    { type: "Text", key: "ccT-" + c.id, style: "label", bold: true, ...(sel === c.id ? { color: "onPrimary" } : {}), text: c.name }] });
 
 // A channel as a logo card (echoes the original app's channel grid); tapping plays it via resolve("ch:<id>").
 const channelCard = (c) => ({ type: "Column", key: "ch-" + c.id, flex: 1, gap: 8, padding: 12, radius: "medium", background: "surface",
@@ -28,10 +25,8 @@ const grid2 = (nodes) => {
   return rows;
 };
 
-/** The in-plugin "Canales por país" section: the list of countries. */
-export const countriesView = (countries) => [header("chCountriesTitle", t("channelsByCountry")),
-  ...(countries.length ? countries.map(countryTile) : [{ type: "Text", key: "noCountries", text: t("noChannels"), color: "muted" }])];
-
-/** One country's channels as a logo grid, each playable. */
-export const countryView = (country, channels) => [header("chCountryTitle", country.name),
-  ...(channels.length ? grid2(channels.map(channelCard)) : [{ type: "Text", key: "noCh", text: t("noChannels"), color: "muted" }])];
+/** The Canales tab: a row of country chips + the selected country's channels as a logo grid. */
+export const canalesView = (countries, selected, channels) => [
+  { type: "SingleChildScrollView", key: "ccRow", direction: "horizontal", gap: 8, children: (countries || []).map((c) => countryChip(c, selected)) },
+  ...(channels && channels.length ? grid2(channels.map(channelCard)) : [{ type: "Text", key: "noCh", text: t("noChannels"), color: "muted" }]),
+];

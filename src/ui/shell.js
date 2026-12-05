@@ -1,13 +1,19 @@
 import { BRAND } from "../brand.js";
 import { T } from "../i18n.js";
 
-/** The Cine frame: a merged app bar with the Epic wordmark (text, brand color) over a scrolling body.
- * `root` adds timers; `back` is the leading button's action (closes the screen by default, or goes up a level in-plugin). */
-export function shell(body, root = {}, back = { go: { close: true } }) {
+/** The Cine frame: a merged app bar with the Epic wordmark over a scrolling body, plus an optional bottom tab bar.
+ * `root` adds timers; `nav` is the NavigationBar node (or null). */
+export function shell(body, root = {}, nav = null) {
   return { type: "Scaffold", ...root,
     appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, divider: false,
-      leading: { type: "IconButton", key: "close", icon: "arrow_back", labelText: T.es.back, labelTextEn: T.en.back, onPressed: back },
+      leading: { type: "IconButton", key: "close", icon: "arrow_back", labelText: T.es.back, labelTextEn: T.en.back, onPressed: { go: { close: true } } },
       title: { type: "Text", key: "wordmark", text: BRAND.name, style: "h5", bold: true, color: "primary" } },
+    ...(nav ? { bottomNavigationBar: nav } : {}),
     body: { type: "SingleChildScrollView", key: "home-scroll", flex: 1, children: [
       { type: "Column", key: "homeBody", gap: 24, padding: { top: 0, bottom: 24, start: 16, end: 16 }, crossAxisAlignment: "stretch", children: body }] } };
 }
+
+/** The bottom tab bar (En vivo / Canales). `value` is the active tab key; onChanged fires the TAB event. */
+export const tabBar = (value, tabEvent) => ({ type: "NavigationBar", key: "tabs", value, onChanged: tabEvent, items: [
+  { key: "live", icon: "live_tv", label: T.es.liveTab, labelEn: T.en.liveTab },
+  { key: "canales", icon: "grid_view", label: T.es.canalesTab, labelEn: T.en.canalesTab }] });

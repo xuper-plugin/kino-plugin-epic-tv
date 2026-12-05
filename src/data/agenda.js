@@ -42,13 +42,20 @@ export const hostUrl = (u) => (typeof u === "string" && u.startsWith("/") ? HOST
 // Timing ruling (differs from the brief): the captured t_* are epoch SECONDS, not minutes:
 // t_proximo = upcoming window opens (start-30min), t_ahora = start, t_jugado = considered over (start+150min).
 // live = t_ahora <= nowSec < t_jugado; upcoming = t_proximo <= nowSec < t_ahora.
+const dibujoUrl = (e, ...types) => { for (const t of types) { const d = (e.dibujo || []).find((x) => x.tipo === t && x.url); if (d) return hostUrl(d.url); } return ""; };
+
 function normalize(e, nowSec) {
   const live = e.t_ahora <= nowSec && nowSec < e.t_jugado;
+  const upcoming = e.t_proximo <= nowSec && nowSec < e.t_ahora;
   const crests = [e.escudo_local, e.escudo_visitante, ...(e.dibujo || []).map((d) => d.url)].filter(Boolean).map(hostUrl);
   return {
     id: e.id, hour: e.hour, titulo: e.titulo || e.description, description: e.description, crests,
-    destacado: !!e.destacado, live, upcoming: e.t_proximo <= nowSec && nowSec < e.t_ahora,
+    destacado: !!e.destacado, live, upcoming,
     deporte: e.deporte, filtro_liga: e.filtro_liga, ref: e,
+    liga: (e.filtro_liga && e.filtro_liga.nombre) || (e.deporte && e.deporte.nombre) || "",
+    ligaLogo: dibujoUrl(e, "liga", "logo_grande") || e.escudo_local || "",
+    liveMin: live ? Math.max(0, Math.floor((nowSec - e.t_ahora) / 60)) : null,
+    startsInMin: upcoming ? Math.max(0, Math.ceil((e.t_ahora - nowSec) / 60)) : null,
   };
 }
 
@@ -73,19 +80,14 @@ export function heroEvent(a) {
   return d.find((e) => e.live) || d[0] || null;
 }
 
-/** @returns {Row[]} */
-export function rows(a) {
-  const byHour = (x, y) => (x.hour < y.hour ? -1 : x.hour > y.hour ? 1 : 0);
-  const out = [
-    { kind: "liveNow", items: a.events.filter((e) => e.live) },
-    { kind: "upcoming", items: a.events.filter((e) => e.upcoming).sort(byHour) },
+const byHour = (x, y) => (x.hour < y.hour ? -1 : x.hour > y.hour ? 1 : 0);
+
+/** The three agenda sections the live tab shows (matches the original app: Ahora / Próximos / Agenda). */
+export function sections(a) {
+  const ev = a.events;
+  return [
+    { kind: "ahora", items: ev.filter((e) => e.live) },
+    { kind: "proximos", items: ev.filter((e) => e.upcoming).sort(byHour) },
+    { kind: "agenda", items: ev.filter((e) => !e.live && !e.upcoming).sort(byHour) },
   ];
-  const sports = new Map();
-  for (const e of a.events) {
-    const k = e.deporte?.clave;
-    if (!k) continue;
-    if (!sports.has(k)) sports.set(k, { kind: "sport", key: k, title: e.deporte.nombre, items: [] });
-    sports.get(k).items.push(e);
-  }
-  return out.concat([...sports.values()]);
 }

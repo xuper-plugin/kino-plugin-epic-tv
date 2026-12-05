@@ -62,7 +62,7 @@ test("plugin exports the capability and the home entry opens the in-plugin chann
   for (const k of ["liveCategories", "liveChannels", "liveSearch", "categories", "browse", "resolve"]) assert.equal(typeof plugin[k], "function");
   assert.equal(plugin.guide, undefined);
   const t = JSON.stringify(home({ state: { homeFailed: true } }));
-  assert.ok(t.includes("\"channelsEntry\"") && t.includes("\"chOpen\""));
+  assert.ok(t.includes("\"NavigationBar\"") && t.includes("\"canales\"") && t.includes("\"onChanged\":\"tab\""));
   assert.ok(JSON.parse(readFileSync(new URL("../kino-plugin.json", import.meta.url), "utf8")).capabilities.includes("browse"));
 });
 
