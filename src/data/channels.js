@@ -21,23 +21,31 @@ async function load() {
 }
 
 const toItem = (c) => ({ id: c.id, title: c.name, logo: hostUrl(c.logo) || "", ref: c });
-const title = (s) => s.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
 const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Countries from conteo_pais: pais_ip first, the rest by count desc (then code). @returns {Promise<{id:string,name:string,count:number}[]>} */
+const NAMES = {
+  AR: "Argentina", BO: "Bolivia", BR: "Brasil", CA: "Canadá", CL: "Chile", CO: "Colombia", CR: "Costa Rica",
+  DO: "República Dominicana", EC: "Ecuador", ES: "España", GT: "Guatemala", HN: "Honduras", MX: "México",
+  NI: "Nicaragua", PA: "Panamá", PE: "Perú", PR: "Puerto Rico", PY: "Paraguay", SV: "El Salvador",
+  US: "Estados Unidos", UY: "Uruguay", VE: "Venezuela",
+};
+
+// Membership is `puestos` ({CC: order}); channels without it fall back to the comma list in `pais` (order = global orden).
+const place = (c, cc) => (c.puestos ? (cc in c.puestos ? c.puestos[cc] : null) : String(c.pais || "").split(",").includes(cc) ? c.orden : null);
+const members = (d, cc) => (d.canales || []).filter((c) => place(c, cc) !== null);
+
+/** Countries from conteo_pais: pais_ip first, the rest by count desc (then code). count = channels channelsOf(id) returns. @returns {Promise<{id:string,name:string,count:number}[]>} */
 export async function categories() {
   const d = await load();
-  const folder = {};
-  for (const c of d.canales || []) if (c.folder && !folder[c.pais]) folder[c.pais] = c.folder;
-  return Object.entries(d.conteo_pais || {})
-    .map(([id, count]) => ({ id, name: folder[id] ? title(folder[id]) : id, count }))
+  return Object.keys(d.conteo_pais || {})
+    .map((id) => ({ id, name: NAMES[id] || id, count: members(d, id).length }))
     .sort((a, b) => (b.id === d.pais_ip) - (a.id === d.pais_ip) || b.count - a.count || (a.id < b.id ? -1 : 1));
 }
 
 /** @returns {Promise<LiveItem[]>} */
 export async function channelsOf(categoryId) {
   const d = await load();
-  return (d.canales || []).filter((c) => c.pais === categoryId).sort((a, b) => a.orden - b.orden).map(toItem);
+  return members(d, categoryId).sort((a, b) => place(a, categoryId) - place(b, categoryId)).map(toItem);
 }
 
 /** @returns {Promise<LiveItem[]>} */
