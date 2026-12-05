@@ -1,0 +1,39 @@
+{
+  "id": "epic-tv",
+  "name": "Epic+ TV",
+  "version": "0.1.0",
+  "apiVersion": 35,
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "description": "Agenda de deportes en vivo y canales de TV en un solo lugar. En preparación.",
+  "descriptionEn": "Live sports agenda and TV channels in one place. Work in progress.",
+  "author": "xuper-plugin",
+  "discoverable": false,
+  "categories": [
+    "tv"
+  ],
+  "color": "#E50914",
+  "capabilities": [
+    "home",
+    "channels",
+    "resolve",
+    "screen"
+  ],
+  "hosts": [
+    "playlatam.site",
+    "api.entrada-sur.workers.dev",
+    "pelotalibretv.net.pe"
+  ],
+  "streamHosts": "any",
+  "liveStreamHosts": "any",
+  "fetchHosts": "any",
+  "screen": {
+    "label": "Epic+ TV",
+    "labelEn": "Epic+ TV",
+    "icon": "tv",
+    "menuOpens": "screen",
+    "opensFrom": [
+      "menu"
+    ]
+  }
+}
