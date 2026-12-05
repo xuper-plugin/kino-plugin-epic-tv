@@ -26,8 +26,7 @@ export async function decryptCif1(bytes, key) {
   if (!bytes || bytes.length < 17 || bytes[0] !== 0x43 || bytes[1] !== 0x49 || bytes[2] !== 0x46 || bytes[3] !== 0x31) {
     throw new Error("CIF1: bad or truncated body");
   }
-  const plainB64 = kino.crypto.decrypt({
-    cipher: "sha256-ctr",
+  const plainB64 = kino.crypto.decrypt("sha256-ctr", {
     key,
     iv: toB64(bytes.subarray(4, 16)),
     ivEncoding: "base64",

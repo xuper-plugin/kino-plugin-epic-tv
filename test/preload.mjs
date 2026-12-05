@@ -35,8 +35,8 @@ globalThis.kino = {
     return { ok: status >= 200 && status < 300, status, url, headers: {}, text: () => bytes.toString("utf8"), json: () => JSON.parse(bytes.toString("utf8")), base64: () => bytes.toString("base64") };
   },
   crypto: {
-    decrypt(o) {
-      if (o.cipher !== "sha256-ctr") throw new Error("mock: unsupported cipher " + o.cipher);
+    decrypt(alg, o) {
+      if (alg !== "sha256-ctr") throw new Error("mock: unsupported cipher " + alg);
       return sha256Ctr(o);
     },
     gunzip: (data, o = {}) => gunzipSync(buf(data, o.inputEncoding || "base64")).toString(o.outputEncoding || "utf8"),
