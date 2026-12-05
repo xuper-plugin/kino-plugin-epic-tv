@@ -30,7 +30,7 @@ export async function resolvePlay(opts, resolveFn = resolve) {
   for (const o of opts || []) {
     try {
       const r = await resolveFn(o.embed);
-      if (r && r.stream) out.push({ url: r.stream, label: o.label, headers: { Referer: r.ref, "User-Agent": UA_WEB } });
+      if (r && r.stream) out.push({ url: r.stream, label: o.label, headers: { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB } });
     } catch {}
   }
   if (!out.length) throw new Error("No playable source: no option resolved to a stream");

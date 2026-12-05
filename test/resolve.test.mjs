@@ -36,3 +36,9 @@ test("resolvePlay skips failures, keeps order, sets headers", async () => {
 test("resolvePlay throws when none resolve", async () => {
   await assert.rejects(resolvePlay(three, async () => ({})), /No/);
 });
+
+test("resolvePlay omits Referer when the source has no ref, keeps User-Agent", async () => {
+  const [s] = await resolvePlay(three, async (e) => ({ stream: e + ".m3u8" }));
+  assert.deepEqual(s.headers, { "User-Agent": UA_WEB });
+  assert.equal("Referer" in s.headers, false);
+});

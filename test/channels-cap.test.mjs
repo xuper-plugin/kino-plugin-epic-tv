@@ -65,3 +65,16 @@ test("plugin exports the capability and the home entry targets categories", () =
   assert.ok(t.includes("\"channelsEntry\"") && t.includes("\"categories\":true"));
   assert.ok(JSON.parse(readFileSync(new URL("../kino-plugin.json", import.meta.url), "utf8")).capabilities.includes("browse"));
 });
+
+test("plugin.resolve dispatches 'ch:<id>' to the channel path and a bare id to the event path", async () => {
+  const [c] = await liveChannels({ categoryId: "CO", cursor: null });
+  kino.__queue.length = 0; kino.__calls.length = 0;
+  kino.__queue.push({ body: raw }); // channel list
+  for (let i = 0; i < 10; i++) kino.__queue.push({ body: JSON.stringify({ stream: "s" + i + ".m3u8", ref: "http://r/" }) }); // /resolve
+  const s = await plugin.resolve(chRef(c.id));
+  assert.ok(s.url.endsWith(".m3u8"));
+  assert.ok(Array.isArray(s.alternatives));
+  assert.ok(kino.__calls.some((x) => x.url.includes("/resolve?url=")));
+  kino.__queue.length = 0;
+  await assert.rejects(plugin.resolve("123456"), (e) => !/channel not found|No playable/.test(e.message));
+});
