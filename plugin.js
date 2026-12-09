@@ -337,15 +337,30 @@ function options(src) {
   return out;
 }
 var MAX_TRIES = 6;
-async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = resolveReceta) {
+var RETRY_WINDOW_MS = 25e3;
+var handedOut = /* @__PURE__ */ new Map();
+async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = resolveReceta, eventId = null) {
+  let rec = null;
+  if (eventId != null) {
+    const now = Date.now();
+    rec = handedOut.get(eventId);
+    if (!rec || now - rec.at > RETRY_WINDOW_MS) {
+      rec = { at: now, used: /* @__PURE__ */ new Set() };
+      handedOut.set(eventId, rec);
+    }
+    rec.at = now;
+  }
   let lastErr;
   let tries = 0;
-  log(`[epic] resolve: ${(opts || []).length} option(s)`);
-  for (const o of opts || []) {
+  const list = opts || [];
+  log(`[epic] resolve: ${list.length} option(s)`);
+  for (const o of list) {
+    if (rec && rec.used.has(o.embed)) continue;
     if (tries++ >= MAX_TRIES) break;
     try {
       const r = o.recetaId ? await resolveRecetaFn(o.embed, o.recetaId) : await resolveFn(o.embed);
       if (r && r.stream) {
+        if (rec) rec.used.add(o.embed);
         const headers = isEpicHost(r.stream) ? await playHeaders() : { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB };
         const drm = clearkeyOf(r);
         log(`[epic] play ${o.label} (${hostOf(r.stream)}) tipo=${r.tipo || "?"} drm=${drm ? "clearkey" : "no"}`);
@@ -359,6 +374,7 @@ async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = resolveR
       if (e && /\bHTTP (429|5\d\d)\b/.test(String(e.message))) break;
     }
   }
+  if (rec) rec.used.clear();
   throw new Error("No playable source: no option resolved to a stream" + (lastErr ? " (" + lastErr.message + ")" : ""));
 }
 function toStream(list) {
@@ -397,8 +413,8 @@ async function resolveChannel(ref, deps = {}) {
 
 // src/i18n.js
 var T = {
-  es: { liveTab: "En vivo", canalesTab: "Canales", ahora: "Ahora", proximos: "Pr\xF3ximos", agenda: "Agenda", featured: "Destacado", country: "Pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atr\xE1s", channelsFailed: "No pudimos cargar los canales.", noChannels: "No hay canales en este pa\xEDs." },
-  en: { liveTab: "Live", canalesTab: "Channels", ahora: "Now", proximos: "Upcoming", agenda: "Schedule", featured: "Featured", country: "Country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back", channelsFailed: "We couldn't load the channels.", noChannels: "No channels in this country." }
+  es: { liveTab: "En vivo", canalesTab: "Canales", ahora: "Ahora", proximos: "Pr\xF3ximos", agenda: "Agenda", featured: "Destacado", country: "Pa\xEDs", retry: "Reintentar", loading: "Cargando\u2026", noEvents: "No hay eventos por ahora", live: "EN VIVO", loadFailed: "No pudimos cargar la agenda.", back: "Atr\xE1s", channelsFailed: "No pudimos cargar los canales.", noChannels: "No hay canales en este pa\xEDs.", startsAt: "Empieza a las", notYet: "Este partido a\xFAn no empez\xF3." },
+  en: { liveTab: "Live", canalesTab: "Channels", ahora: "Now", proximos: "Upcoming", agenda: "Schedule", featured: "Featured", country: "Country", retry: "Retry", loading: "Loading\u2026", noEvents: "No events right now", live: "LIVE", loadFailed: "We could not load the agenda.", back: "Back", channelsFailed: "We couldn't load the channels.", noChannels: "No channels in this country.", startsAt: "Starts at", notYet: "This match hasn't started yet." }
 };
 var isEs = () => !/^en/i.test(String(kino.lang || ""));
 var t = (key) => T[isEs() ? "es" : "en"][key] ?? key;
@@ -443,9 +459,11 @@ var HOME_RETRY = "homeRetry";
 var TAB = "tab";
 var FILTER = "filter";
 var CH_PICK = "chPick";
+var NOTYET = "notYet";
 
 // src/ui/rows.js
 var playGo = (e) => ({ go: { play: { ref: String(e.id), kind: "live", id: String(e.id), title: e.titulo } } });
+var tapFor = (e) => e.live ? playGo(e) : { event: NOTYET, arg: e.hour || "" };
 var pill = (key, background, content) => ({ type: "Row", key, padding: { x: 8, y: 4 }, radius: "small", background, children: [
   { type: "Text", key: key + "-t", style: "label", bold: true, ...content }
 ] });
@@ -459,7 +477,7 @@ function eventCard(e) {
     padding: 16,
     radius: "large",
     crossAxisAlignment: "center",
-    onTap: playGo(e),
+    onTap: tapFor(e),
     background: e.live ? "primaryContainer" : "surface",
     ...e.live ? { border: { color: "primary" } } : {},
     children: [
@@ -505,7 +523,7 @@ function heroView(e) {
     padding: 16,
     radius: "large",
     crossAxisAlignment: "stretch",
-    onTap: playGo(e),
+    onTap: tapFor(e),
     background: e.live ? "primaryContainer" : "surface",
     ...e.live ? { border: { color: "primary" } } : {},
     children: [
@@ -649,7 +667,11 @@ async function resolveEvent(id, deps = {}) {
   const a = await (deps.loadAgenda || loadAgenda)(Date.now());
   const e = a.events.find((x) => String(x.id) === String(id));
   if (!e) throw new Error("event not found: " + id);
-  return toStream(await (deps.resolvePlay || resolvePlay)(options(e.ref)));
+  return toStream(await (deps.resolvePlay || resolvePlay)(options(e.ref), void 0, void 0, String(id)));
+}
+function notYetToast(ev) {
+  const hour = ev && ev.arg;
+  return { toast: { text: hour ? `${t("startsAt")} ${hour}` : t("notYet"), role: "info" } };
 }
 
 // src/plugin.js
@@ -669,6 +691,7 @@ async function screenEvent(ev) {
   const e = { ...ev, name };
   if (name === HOME_TICK || name === HOME_RETRY) return homeStep(e);
   if (name === TAB || name === FILTER || name === CH_PICK) return navStep(e);
+  if (name === NOTYET) return notYetToast(e);
   return {};
 }
 export {

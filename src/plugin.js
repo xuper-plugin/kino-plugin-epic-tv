@@ -2,8 +2,8 @@
 /// <reference path="../kino.d.ts" />
 // Epic+ TV. The Cine home is the plugin's screen (src/home.js); channels are the native live capability (src/live.js).
 import { resolveChannel, isChannelRef } from "./live.js";
-import { home as homeView, homeStep, navStep, resolveEvent } from "./home.js";
-import { HOME_TICK, HOME_RETRY, TAB, FILTER, CH_PICK } from "./nav.js";
+import { home as homeView, homeStep, navStep, resolveEvent, notYetToast } from "./home.js";
+import { HOME_TICK, HOME_RETRY, TAB, FILTER, CH_PICK, NOTYET } from "./nav.js";
 
 // Kino's own home rows: the agenda lives on the screen, so none here.
 export async function home() { await null; return []; }
@@ -17,5 +17,6 @@ export async function screenEvent(/** @type {any} */ ev) {
   const e = { ...ev, name };
   if (name === HOME_TICK || name === HOME_RETRY) return homeStep(e);
   if (name === TAB || name === FILTER || name === CH_PICK) return navStep(e);
+  if (name === NOTYET) return notYetToast(e);
   return {};
 }

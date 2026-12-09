@@ -96,5 +96,11 @@ export async function resolveEvent(id, deps = {}) {
   const a = await (deps.loadAgenda || realLoad)(Date.now());
   const e = a.events.find((x) => String(x.id) === String(id));
   if (!e) throw new Error("event not found: " + id);
-  return toStream(await (deps.resolvePlay || realPlay)(options(e.ref)));
+  return toStream(await (deps.resolvePlay || realPlay)(options(e.ref), undefined, undefined, String(id)));
+}
+
+/** Tap on an event that hasn't started: a toast with its hour, no player. The card sends NOTYET with arg = hour. */
+export function notYetToast(ev) {
+  const hour = ev && ev.arg;
+  return { toast: { text: hour ? `${t("startsAt")} ${hour}` : t("notYet"), role: "info" } };
 }

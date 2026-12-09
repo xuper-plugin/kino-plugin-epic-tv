@@ -1,12 +1,15 @@
 import { crest } from "./art.js";
 import { T, t } from "../i18n.js";
-import { FILTER } from "../nav.js";
+import { FILTER, NOTYET } from "../nav.js";
 
 // Every size/spacing below is on Kino's scales (spacing 0,4,8,12,16,24,32,48; sizes 16,24,32,40,48,64,...):
 // an off-scale value is silently dropped on device.
 
 /** Tap = Kino's play of the event: it calls our resolve(ref) for the live stream list. */
 export const playGo = (e) => ({ go: { play: { ref: String(e.id), kind: "live", id: String(e.id), title: e.titulo } } });
+
+/** A live event plays on tap; one that hasn't started shows a toast instead of opening the player (owner rule). */
+export const tapFor = (e) => (e.live ? playGo(e) : { event: NOTYET, arg: e.hour || "" });
 
 // A small status pill. `background` makes Kino draw the text in the role's readable on-colour, so no text colour.
 // `time` (epoch ms) makes Kino write and refresh "en 13 min" itself, in the app's language.
@@ -20,7 +23,7 @@ const badgeOf = (e) => (e.live ? pill("badge-" + e.id, "primary", { text: t("liv
 /** One agenda card, like the original: time (+ flame if featured), league logo, LEAGUE over the match, status pill. */
 export function eventCard(e) {
   const badge = badgeOf(e);
-  return { type: "Row", key: "ev-" + e.id, gap: 12, padding: 16, radius: "large", crossAxisAlignment: "center", onTap: playGo(e),
+  return { type: "Row", key: "ev-" + e.id, gap: 12, padding: 16, radius: "large", crossAxisAlignment: "center", onTap: tapFor(e),
     background: e.live ? "primaryContainer" : "surface", ...(e.live ? { border: { color: "primary" } } : {}),
     children: [
       { type: "Column", key: "evTime-" + e.id, w: 48, crossAxisAlignment: "center", gap: 4, children: [

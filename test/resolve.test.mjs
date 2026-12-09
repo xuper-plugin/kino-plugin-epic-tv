@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { options, resolvePlay, toStream, clearkeyOf, UA_WEB } from "../src/resolve.js";
+import { options, resolvePlay, toStream, clearkeyOf, UA_WEB, __resetHandedOut } from "../src/resolve.js";
 import { resolveReceta } from "../src/receta.js";
 
 test("options: event = channels then cocinas, de-duplicated", () => {
@@ -134,6 +134,31 @@ test("resolvePlay routes a raspar-receta option to the recipe engine, not /resol
   assert.deepEqual(recetaCalls, [["https://wideiptv.top/player/x", "r1"]]);
   assert.deepEqual(resolveCalls, []); // /resolve is never called for a receta source
   assert.equal(s.headers.Referer, "https://wideiptv.top/");
+});
+
+test("resolvePlay advances past a handed-out option on a quick re-resolve of the same event (loop fix)", async () => {
+  __resetHandedOut();
+  const opts = [{ n: 1, label: "O1", embed: "e1" }, { n: 2, label: "O2", embed: "e2" }];
+  const fake = async (e) => ({ stream: e + ".m3u8" }); // both options resolve
+  assert.equal((await resolvePlay(opts, fake, undefined, "EV"))[0].url, "e1.m3u8"); // first call: option 1
+  assert.equal((await resolvePlay(opts, fake, undefined, "EV"))[0].url, "e2.m3u8"); // quick re-resolve: option 1 failed -> option 2
+  await assert.rejects(resolvePlay(opts, fake, undefined, "EV"), /No playable source/); // both handed out: exhausted this cycle
+  assert.equal((await resolvePlay(opts, fake, undefined, "EV"))[0].url, "e1.m3u8"); // next re-resolve wraps to the top
+});
+
+test("resolvePlay re-runs the working option after a long gap (token refresh) and keeps events independent", async () => {
+  __resetHandedOut();
+  const realNow = Date.now;
+  const opts = [{ n: 1, label: "O1", embed: "e1" }, { n: 2, label: "O2", embed: "e2" }];
+  const fake = async (e) => ({ stream: e + ".m3u8" });
+  try {
+    let t = 1_000_000;
+    Date.now = () => t;
+    assert.equal((await resolvePlay(opts, fake, undefined, "EV"))[0].url, "e1.m3u8"); // plays option 1
+    t += 300_000; // stream played ~5 min, then its token expired and Kino re-resolves
+    assert.equal((await resolvePlay(opts, fake, undefined, "EV"))[0].url, "e1.m3u8"); // long gap -> start over, option 1 re-scrapes a fresh token
+    assert.equal((await resolvePlay(opts, fake, undefined, "OTHER"))[0].url, "e1.m3u8"); // a different event tracks on its own
+  } finally { Date.now = realNow; }
 });
 
 test("Epic-hosted streams carry the API auth (X-Cred/X-Aparato); external ones carry Referer", async () => {

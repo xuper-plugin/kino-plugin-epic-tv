@@ -5,3 +5,4 @@ export const HOME_RETRY = "homeRetry";
 export const TAB = "tab"; // bottom navigation bar onChanged (value = "live" | "canales")
 export const FILTER = "filter"; // a live-tab chip tapped (arg = "ahora" | "proximos" | "agenda")
 export const CH_PICK = "chPick"; // a country chip tapped (arg = country code): show its channels
+export const NOTYET = "notYet"; // an event that hasn't started, tapped (arg = hour): toast instead of opening the player

@@ -45,16 +45,38 @@ export function options(src) {
 // every backup. Stop on a 429 (more requests would also be refused), and cap attempts so a dead
 // event with many sources can't storm the server.
 const MAX_TRIES = 6;
-export async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = resolveReceta) {
+
+// Kino re-calls resolve(ref) when a live stream fails (a dead source) AND when its token expires (DaddyLive tokens
+// last ~300 s), with no hint of which it is. Track, per event, the options already handed out so a QUICK re-resolve
+// ADVANCES to the next option (the one we gave failed, e.g. an HLS that opened then source-errored, so the player
+// never reaches the clearkey source further down). A re-resolve that comes long AFTER the last one means the stream
+// played a while and its token expired: start over, so the working option re-runs and re-scrapes a fresh token.
+// shortcut: the window assumes a stream that lasted < RETRY_WINDOW_MS was broken and a longer one was playing — true
+// for DaddyLive (token ~300 s, loop re-resolves every ~10 s). Upgrade if Kino ever passes the attempt/reopen reason.
+const RETRY_WINDOW_MS = 25000;
+const handedOut = new Map(); // eventId -> { at:number, used:Set<embed> }
+export function __resetHandedOut() { handedOut.clear(); }
+
+export async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = resolveReceta, eventId = null) {
+  let rec = null;
+  if (eventId != null) {
+    const now = Date.now();
+    rec = handedOut.get(eventId);
+    if (!rec || now - rec.at > RETRY_WINDOW_MS) { rec = { at: now, used: new Set() }; handedOut.set(eventId, rec); }
+    rec.at = now;
+  }
   let lastErr;
   let tries = 0;
-  log(`[epic] resolve: ${(opts || []).length} option(s)`);
-  for (const o of opts || []) {
+  const list = opts || [];
+  log(`[epic] resolve: ${list.length} option(s)`);
+  for (const o of list) {
+    if (rec && rec.used.has(o.embed)) continue; // handed out this cycle; its stream failed, so try the next one
     if (tries++ >= MAX_TRIES) break;
     try {
       // A raspar-receta source (DaddyLive/bluetier) is scraped on the client; the rest ask Epic's /resolve.
       const r = o.recetaId ? await resolveRecetaFn(o.embed, o.recetaId) : await resolveFn(o.embed);
       if (r && r.stream) {
+        if (rec) rec.used.add(o.embed);
         const headers = isEpicHost(r.stream) ? await playHeaders() : { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB };
         const drm = clearkeyOf(r);
         log(`[epic] play ${o.label} (${hostOf(r.stream)}) tipo=${r.tipo || "?"} drm=${drm ? "clearkey" : "no"}`);
@@ -69,6 +91,7 @@ export async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = r
       if (e && /\bHTTP (429|5\d\d)\b/.test(String(e.message))) break; // limited, or Epic down on every host
     }
   }
+  if (rec) rec.used.clear(); // every option was tried this cycle: the next re-resolve starts over from the top
   throw new Error("No playable source: no option resolved to a stream" + (lastErr ? " (" + lastErr.message + ")" : ""));
 }
 

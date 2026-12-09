@@ -1,7 +1,8 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { home, homeStep, navStep, resolveEvent, HOME_TICK, HOME_RETRY } from "../src/home.js";
-import { TAB, FILTER, CH_PICK } from "../src/nav.js";
+import { home, homeStep, navStep, resolveEvent, notYetToast, HOME_TICK, HOME_RETRY } from "../src/home.js";
+import { TAB, FILTER, CH_PICK, NOTYET } from "../src/nav.js";
+import { tapFor } from "../src/ui/rows.js";
 
 const ev = (id, o = {}) => ({ id, hour: "20:00", titulo: "A vs B", description: "d", crests: ["https://x/a.png", "https://x/b.png"],
   destacado: false, live: false, upcoming: false, later: false, liga: "Premier", ligaLogo: "https://x/l.png", startMs: 1796479200000,
@@ -160,4 +161,19 @@ test("resolveEvent returns a KinoStream: first source on top, the rest as altern
   assert.deepEqual(s.headers, { Referer: "r1" });
   assert.deepEqual(s.alternatives.map((a) => a.url), ["u2", "u3"]);
   assert.equal(s.streams, undefined);
+});
+
+test("tapFor: a live event plays; one that hasn't started fires NOTYET with its hour (no player)", () => {
+  assert.deepEqual(tapFor(ev("1", { live: true, hour: "20:00" })).go.play.ref, "1"); // live -> go.play
+  const t = tapFor(ev("2", { live: false, hour: "21:30" }));
+  assert.equal(t.go, undefined);                 // not live -> no go.play, the player never opens
+  assert.deepEqual(t, { event: NOTYET, arg: "21:30" });
+});
+
+test("notYetToast: an info toast with the kick-off hour, localized", () => {
+  kino.lang = "es-CO";
+  assert.deepEqual(notYetToast({ arg: "21:30" }).toast, { text: "Empieza a las 21:30", role: "info" });
+  kino.lang = "en-US";
+  assert.deepEqual(notYetToast({ arg: "21:30" }).toast, { text: "Starts at 21:30", role: "info" });
+  assert.equal(notYetToast({ arg: "" }).toast.text, "This match hasn't started yet."); // no hour -> generic line
 });

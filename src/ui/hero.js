@@ -1,6 +1,6 @@
 import { crest } from "./art.js";
 import { t } from "../i18n.js";
-import { playGo, pill } from "./rows.js";
+import { tapFor, pill } from "./rows.js";
 
 export const HERO_H = 240;
 
@@ -9,7 +9,7 @@ export const HERO_H = 240;
 export function heroView(e) {
   const pics = [...new Set(e.crests)].slice(0, 2); // F1-style events repeat one logo as logo_grande + liga
   const status = e.live ? pill("heroTag", "primary", { text: t("live") }) : pill("heroTag", "surfaceVariant", { text: e.hour });
-  return { type: "Column", key: "hero", gap: 16, padding: 16, radius: "large", crossAxisAlignment: "stretch", onTap: playGo(e),
+  return { type: "Column", key: "hero", gap: 16, padding: 16, radius: "large", crossAxisAlignment: "stretch", onTap: tapFor(e),
     background: e.live ? "primaryContainer" : "surface", ...(e.live ? { border: { color: "primary" } } : {}),
     children: [
       { type: "Row", key: "heroTop", gap: 8, crossAxisAlignment: "center", children: [status,
