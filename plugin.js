@@ -275,6 +275,20 @@ async function searchChannels(query) {
 
 // src/resolve.js
 var UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+var HEX32 = /^[0-9a-f]{32}$/i;
+function clearkeyOf(r) {
+  if (r && HEX32.test(r.key_id || "") && HEX32.test(r.key || "")) {
+    return { type: "clearkey", keys: { [r.key_id.toLowerCase()]: r.key.toLowerCase() } };
+  }
+  return null;
+}
+var hostOf = (u) => String(u || "").replace(/^https?:\/\/([^/]+).*/, "$1");
+var log = (m) => {
+  try {
+    kino.log(m);
+  } catch {
+  }
+};
 function options(src) {
   if (!src) return [];
   const raw = [
@@ -299,21 +313,22 @@ var MAX_TRIES = 6;
 async function resolvePlay(opts, resolveFn = resolve) {
   let lastErr;
   let tries = 0;
+  log(`[epic] resolve: ${(opts || []).length} option(s)`);
   for (const o of opts || []) {
     if (tries++ >= MAX_TRIES) break;
     try {
       const r = await resolveFn(o.embed);
       if (r && r.stream) {
         const headers = isEpicHost(r.stream) ? await playHeaders() : { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB };
-        return [{ url: r.stream, label: o.label, headers }];
+        const drm = clearkeyOf(r);
+        log(`[epic] play ${o.label} (${hostOf(r.stream)}) tipo=${r.tipo || "?"} drm=${drm ? "clearkey" : "no"}`);
+        return [{ url: r.stream, label: o.label, headers, ...drm ? { drm } : {} }];
       }
       const why = r && (r.error || r.mensaje || r.message) || JSON.stringify(r).slice(0, 120);
-      try {
-        kino.log(`resolve ${o.label} (${String(o.embed).replace(/^https?:\/\/([^/]+).*/, "$1")}): ${why}`);
-      } catch {
-      }
+      log(`[epic] dead ${o.label} (${hostOf(o.embed)}): ${why}`);
     } catch (e) {
       lastErr = e;
+      log(`[epic] error ${o.label} (${hostOf(o.embed)}): ${e && e.message}`);
       if (e && /\bHTTP (429|5\d\d)\b/.test(String(e.message))) break;
     }
   }
@@ -321,7 +336,7 @@ async function resolvePlay(opts, resolveFn = resolve) {
 }
 function toStream(list) {
   if (!list || !list.length) throw new Error("No playable source");
-  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
+  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label, ...s.drm ? { drm: s.drm } : {} });
   const [first, ...rest] = list;
   return { ...pick(first), alternatives: rest.map(pick) };
 }

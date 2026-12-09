@@ -2,6 +2,18 @@ import { resolve, isEpicHost, playHeaders } from "./api/epic.js";
 
 export const UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 
+const HEX32 = /^[0-9a-f]{32}$/i;
+/** Epic's resolve for a ClearKey DASH/HLS source returns key_id + key (each 16 bytes = 32 hex); Kino plays
+ * it when the stream carries `drm: {type:"clearkey", keys:{[keyId]:key}}` and the manifest declares `drm`. */
+export function clearkeyOf(r) {
+  if (r && HEX32.test(r.key_id || "") && HEX32.test(r.key || "")) {
+    return { type: "clearkey", keys: { [r.key_id.toLowerCase()]: r.key.toLowerCase() } };
+  }
+  return null;
+}
+const hostOf = (u) => String(u || "").replace(/^https?:\/\/([^/]+).*/, "$1");
+const log = (m) => { try { kino.log(m); } catch { /* no log */ } };
+
 // Accepts an event (channels + cocinas) or a channel (url + respaldos).
 export function options(src) {
   if (!src) return [];
@@ -32,19 +44,23 @@ const MAX_TRIES = 6;
 export async function resolvePlay(opts, resolveFn = resolve) {
   let lastErr;
   let tries = 0;
+  log(`[epic] resolve: ${(opts || []).length} option(s)`);
   for (const o of opts || []) {
     if (tries++ >= MAX_TRIES) break;
     try {
       const r = await resolveFn(o.embed);
       if (r && r.stream) {
         const headers = isEpicHost(r.stream) ? await playHeaders() : { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB };
-        return [{ url: r.stream, label: o.label, headers }];
+        const drm = clearkeyOf(r);
+        log(`[epic] play ${o.label} (${hostOf(r.stream)}) tipo=${r.tipo || "?"} drm=${drm ? "clearkey" : "no"}`);
+        return [{ url: r.stream, label: o.label, headers, ...(drm ? { drm } : {}) }];
       }
       // A dead source decrypts to {error: "..."}: log Epic's reason (and the embed host) so a failure says why.
       const why = (r && (r.error || r.mensaje || r.message)) || JSON.stringify(r).slice(0, 120);
-      try { kino.log(`resolve ${o.label} (${String(o.embed).replace(/^https?:\/\/([^/]+).*/, "$1")}): ${why}`); } catch { /* no log */ }
+      log(`[epic] dead ${o.label} (${hostOf(o.embed)}): ${why}`);
     } catch (e) {
       lastErr = e;
+      log(`[epic] error ${o.label} (${hostOf(o.embed)}): ${e && e.message}`);
       if (e && /\bHTTP (429|5\d\d)\b/.test(String(e.message))) break; // limited, or Epic down on every host
     }
   }
@@ -54,7 +70,7 @@ export async function resolvePlay(opts, resolveFn = resolve) {
 /** Sources → Kino's KinoStream: the first plays, the rest are switchable alternatives. Throws if none. */
 export function toStream(list) {
   if (!list || !list.length) throw new Error("No playable source");
-  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label });
+  const pick = (s) => ({ url: s.url, headers: s.headers, label: s.label, ...(s.drm ? { drm: s.drm } : {}) });
   const [first, ...rest] = list;
   return { ...pick(first), alternatives: rest.map(pick) };
 }
