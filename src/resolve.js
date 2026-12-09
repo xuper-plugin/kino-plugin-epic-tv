@@ -1,4 +1,5 @@
 import { resolve, isEpicHost, playHeaders } from "./api/epic.js";
+import { resolveReceta } from "./receta.js";
 
 export const UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 
@@ -19,7 +20,9 @@ export function options(src) {
   if (!src) return [];
   const raw = [
     ...(src.channels || []),
-    ...(src.cocinas || []).flatMap((c) => c.canales || []),
+    // Carry each cocina's recipe id/mode onto its channels: a `raspar-receta` source is resolved client-side
+    // (the VPS can't reach DaddyLive), not via /resolve.
+    ...(src.cocinas || []).flatMap((c) => (c.canales || []).map((x) => ({ ...x, _recetaId: c.receta_id, _modo: c.modo }))),
     ...(src.url ? [src] : []),
     ...(src.respaldos || []),
   ];
@@ -31,7 +34,8 @@ export function options(src) {
     const n = out.length + 1;
     const meta = {};
     for (const k of ["name", "fuente", "marca"]) if (x[k]) meta[k] = x[k];
-    out.push({ n, label: "Opción " + n, embed: x.url, meta });
+    const recipe = x._modo === "raspar-receta" && x._recetaId ? { modo: x._modo, recetaId: x._recetaId } : {};
+    out.push({ n, label: "Opción " + n, embed: x.url, meta, ...recipe });
   }
   return out;
 }
@@ -41,14 +45,15 @@ export function options(src) {
 // every backup. Stop on a 429 (more requests would also be refused), and cap attempts so a dead
 // event with many sources can't storm the server.
 const MAX_TRIES = 6;
-export async function resolvePlay(opts, resolveFn = resolve) {
+export async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = resolveReceta) {
   let lastErr;
   let tries = 0;
   log(`[epic] resolve: ${(opts || []).length} option(s)`);
   for (const o of opts || []) {
     if (tries++ >= MAX_TRIES) break;
     try {
-      const r = await resolveFn(o.embed);
+      // A raspar-receta source (DaddyLive/bluetier) is scraped on the client; the rest ask Epic's /resolve.
+      const r = o.recetaId ? await resolveRecetaFn(o.embed, o.recetaId) : await resolveFn(o.embed);
       if (r && r.stream) {
         const headers = isEpicHost(r.stream) ? await playHeaders() : { ...(r.ref ? { Referer: r.ref } : {}), "User-Agent": UA_WEB };
         const drm = clearkeyOf(r);

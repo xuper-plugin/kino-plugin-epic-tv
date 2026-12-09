@@ -108,6 +108,8 @@ export const canales = () => apiGet("/canales?dev=0&v=" + APP_VERSION + "&receta
 export const paises = () => apiGet("/paises");
 export async function cuenta(pais = "") { return apiGet("/cuenta?id=" + (await aparato()) + "&pais=" + encodeURIComponent(pais)); }
 export const resolve = (embedUrl) => apiGet("/resolve?url=" + encodeURIComponent(embedUrl));
+/** A raspar-receta cocina's recipe: `{receta:{pasos:[{busca}], ref, tipo, renueva}}` (plain JSON or CIF1). */
+export const receta = (id) => apiGet("/receta?id=" + encodeURIComponent(id));
 
 const EPIC_HOST_RE = new RegExp("^https?://(" + FALLBACKS.map((h) => h.replace(/^https?:\/\//, "").replace(/\./g, "\\.")).join("|") + ")(?:[:/]|$)");
 /** True for Epic's own streams (perelman HLS lives on the API host and needs the API auth to fetch). */

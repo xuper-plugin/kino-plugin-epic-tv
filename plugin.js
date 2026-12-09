@@ -147,6 +147,7 @@ async function menu() {
 }
 var canales = () => apiGet("/canales?dev=0&v=" + APP_VERSION + "&recetas=aparte&forma=2");
 var resolve = (embedUrl) => apiGet("/resolve?url=" + encodeURIComponent(embedUrl));
+var receta = (id) => apiGet("/receta?id=" + encodeURIComponent(id));
 var EPIC_HOST_RE = new RegExp("^https?://(" + FALLBACKS.map((h) => h.replace(/^https?:\/\//, "").replace(/\./g, "\\.")).join("|") + ")(?:[:/]|$)");
 var isEpicHost = (url) => EPIC_HOST_RE.test(url || "");
 async function playHeaders() {
@@ -273,6 +274,29 @@ async function searchChannels(query) {
   return (d.canales || []).filter((c) => fold(c.name || "").includes(q)).map(toItem);
 }
 
+// src/receta.js
+var utf82 = (b) => new TextDecoder().decode(b);
+var unescapeSlash = (s) => String(s).replace(/\\\//g, "/");
+async function resolveReceta(embed, recetaId, deps = {}) {
+  const wrap = await (deps.fetchReceta || receta)(recetaId);
+  const r = wrap && wrap.receta || wrap;
+  if (!r || !Array.isArray(r.pasos) || !r.pasos.length) throw new Error("receta " + recetaId + ": no pasos");
+  const ref = r.ref || "";
+  const headers = { "User-Agent": UA_WEB, ...ref ? { Referer: ref } : {} };
+  let cur = embed;
+  for (const paso of r.pasos) {
+    const resp = await kino.fetch(cur, { method: "GET", headers });
+    if (!resp || !resp.ok) throw new Error("receta " + recetaId + ": embed HTTP " + (resp && resp.status));
+    const html = utf82(fromB64(resp.base64()));
+    if (!paso.busca) continue;
+    const m = new RegExp(paso.busca).exec(html);
+    if (!m) throw new Error("receta " + recetaId + ": paso no match");
+    cur = unescapeSlash(m[1] != null ? m[1] : m[0]);
+  }
+  if (!/^https?:\/\//.test(cur)) throw new Error("receta " + recetaId + ": no stream url");
+  return { stream: cur, tipo: r.tipo || "hls", ref };
+}
+
 // src/resolve.js
 var UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 var HEX32 = /^[0-9a-f]{32}$/i;
@@ -293,7 +317,9 @@ function options(src) {
   if (!src) return [];
   const raw = [
     ...src.channels || [],
-    ...(src.cocinas || []).flatMap((c) => c.canales || []),
+    // Carry each cocina's recipe id/mode onto its channels: a `raspar-receta` source is resolved client-side
+    // (the VPS can't reach DaddyLive), not via /resolve.
+    ...(src.cocinas || []).flatMap((c) => (c.canales || []).map((x) => ({ ...x, _recetaId: c.receta_id, _modo: c.modo }))),
     ...src.url ? [src] : [],
     ...src.respaldos || []
   ];
@@ -305,19 +331,20 @@ function options(src) {
     const n = out.length + 1;
     const meta = {};
     for (const k of ["name", "fuente", "marca"]) if (x[k]) meta[k] = x[k];
-    out.push({ n, label: "Opci\xF3n " + n, embed: x.url, meta });
+    const recipe = x._modo === "raspar-receta" && x._recetaId ? { modo: x._modo, recetaId: x._recetaId } : {};
+    out.push({ n, label: "Opci\xF3n " + n, embed: x.url, meta, ...recipe });
   }
   return out;
 }
 var MAX_TRIES = 6;
-async function resolvePlay(opts, resolveFn = resolve) {
+async function resolvePlay(opts, resolveFn = resolve, resolveRecetaFn = resolveReceta) {
   let lastErr;
   let tries = 0;
   log(`[epic] resolve: ${(opts || []).length} option(s)`);
   for (const o of opts || []) {
     if (tries++ >= MAX_TRIES) break;
     try {
-      const r = await resolveFn(o.embed);
+      const r = o.recetaId ? await resolveRecetaFn(o.embed, o.recetaId) : await resolveFn(o.embed);
       if (r && r.stream) {
         const headers = isEpicHost(r.stream) ? await playHeaders() : { ...r.ref ? { Referer: r.ref } : {}, "User-Agent": UA_WEB };
         const drm = clearkeyOf(r);

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { options, resolvePlay, toStream, clearkeyOf, UA_WEB } from "../src/resolve.js";
+import { resolveReceta } from "../src/receta.js";
 
 test("options: event = channels then cocinas, de-duplicated", () => {
   const ev = {
@@ -84,6 +85,55 @@ test("toStream carries drm from the first source onto the KinoStream", () => {
   const s = toStream([{ url: "a.mpd", headers: {}, label: "O1", drm }, { url: "b.m3u8", headers: {}, label: "O2" }]);
   assert.deepEqual(s.drm, drm);
   assert.equal("drm" in s.alternatives[0], false);
+});
+
+test("options: a raspar-receta cocina carries recetaId/modo onto each option; other modes don't", () => {
+  const ev = { cocinas: [
+    { modo: "raspar-receta", receta_id: "abc", canales: [{ name: "C", url: "https://wideiptv.top/player/x" }] },
+    { modo: "resolver-directo", canales: [{ name: "D", url: "https://geespy/y" }] },
+  ] };
+  const o = options(ev);
+  assert.equal(o[0].recetaId, "abc");
+  assert.equal(o[0].modo, "raspar-receta");
+  assert.equal("recetaId" in o[1], false);
+});
+
+test("resolveReceta: fetch embed with Referer, apply busca, unescape \\/ -> /, return the stream", async () => {
+  const html = 'cfg = { streamUrl: "https:\\/\\/cdn.hdm1.net\\/beINAR4\\/index.m3u8?token=abc" };';
+  const calls = [];
+  const saved = kino.fetch;
+  kino.fetch = async (url, opts) => { calls.push({ url, opts }); return { ok: true, status: 200, base64: () => Buffer.from(html).toString("base64") }; };
+  try {
+    const fakeReceta = async (id) => ({ id, receta: { pasos: [{ busca: 'streamUrl:\\s*"([^"]+)"' }], ref: "https://wideiptv.top/", tipo: "hls" } });
+    const r = await resolveReceta("https://wideiptv.top/player/beINAR4", "rid1", { fetchReceta: fakeReceta });
+    assert.equal(r.stream, "https://cdn.hdm1.net/beINAR4/index.m3u8?token=abc");
+    assert.equal(r.tipo, "hls");
+    assert.equal(r.ref, "https://wideiptv.top/");
+    assert.equal(calls[0].url, "https://wideiptv.top/player/beINAR4");
+    assert.equal(calls[0].opts.headers.Referer, "https://wideiptv.top/");
+    assert.equal(calls[0].opts.headers["User-Agent"], UA_WEB);
+  } finally { kino.fetch = saved; }
+});
+
+test("resolveReceta throws when a paso finds no match", async () => {
+  const saved = kino.fetch;
+  kino.fetch = async () => ({ ok: true, status: 200, base64: () => Buffer.from("no url here").toString("base64") });
+  try {
+    const fakeReceta = async () => ({ receta: { pasos: [{ busca: 'streamUrl:\\s*"([^"]+)"' }], ref: "https://wideiptv.top/" } });
+    await assert.rejects(resolveReceta("https://wideiptv.top/player/x", "rid", { fetchReceta: fakeReceta }), /no match/);
+  } finally { kino.fetch = saved; }
+});
+
+test("resolvePlay routes a raspar-receta option to the recipe engine, not /resolve", async () => {
+  const resolveCalls = [], recetaCalls = [];
+  const fakeResolve = async (e) => { resolveCalls.push(e); return { stream: "https://x/resolve.m3u8", ref: "http://r/" }; };
+  const fakeReceta = async (embed, id) => { recetaCalls.push([embed, id]); return { stream: "https://cdn/receta.m3u8", tipo: "hls", ref: "https://wideiptv.top/" }; };
+  const opts = [{ n: 1, label: "Opción 1", embed: "https://wideiptv.top/player/x", modo: "raspar-receta", recetaId: "r1" }];
+  const [s] = await resolvePlay(opts, fakeResolve, fakeReceta);
+  assert.equal(s.url, "https://cdn/receta.m3u8");
+  assert.deepEqual(recetaCalls, [["https://wideiptv.top/player/x", "r1"]]);
+  assert.deepEqual(resolveCalls, []); // /resolve is never called for a receta source
+  assert.equal(s.headers.Referer, "https://wideiptv.top/");
 });
 
 test("Epic-hosted streams carry the API auth (X-Cred/X-Aparato); external ones carry Referer", async () => {
