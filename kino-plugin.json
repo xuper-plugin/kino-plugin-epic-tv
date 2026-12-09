@@ -1,7 +1,7 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -44,10 +44,10 @@
   },
   "secrets": {
     "epicKey": {
-      "seal": "kino-sealed:v1:OxWW8eYPkUKJl2k4HLFJCq8MDQPGYedP7reRA7IGYBSJqm54jMcoTvfRJVZjlTl8mAkAX7ljAbPcNxljESBTag4w1b-m6kTd7Mykryil86twswTzHER4tHr3pYiVfYxuDtiVa8Enxf_L6ukXQaDW6rEcMwW6SptlrcbUEQ",
+      "seal": "kino-sealed:v1:wt5NHj2DoRvHWNrIXygvE0XisnsuKWeBpZArY7MLV3cfAUBcd5gZX1POlh_O_EO8SWv_mHno6i94xZn-sD5E3PFGDk8rF_N_NyF1_jz-U652SFxeEqKpbKHY1Oac5AFiFhPqIbbJO5hEMpCAq8UfECOXm2IvlqQhtubn4Q",
       "use": "cipher-key",
       "encoding": "hex"
     },
-    "epicHeader": "kino-sealed:v1:uwZItSmEmiYrXvKAGmk6kfcy2d9VrKKDblmCYqFtDl3ETsnl17LAVyqqsBtv_I9AWgtVBX9L8wfUKHhrvn4vuo_kPYrjkGOC7ssEaSCqV2Iy7kB75SGemR1WtPQ"
+    "epicHeader": "kino-sealed:v1:IrC-wg5iK9ZGpsrvx9dnWGTCwVXCgPbi1tQH8wt_QWzlWBZyfGCqtaMytoq4fbfphb-C5E9JRNzqS5o1Aa7hbfL97EPRPR4tgogvwIa1cSKX5l6_p2w_CGly7Fs"
   }
 }
