@@ -8,7 +8,7 @@
   "description": "Agenda de deportes en vivo y canales de TV en un solo lugar. En preparación.",
   "descriptionEn": "Live sports agenda and TV channels in one place. Work in progress.",
   "author": "xuper-plugin",
-  "discoverable": false,
+  "discoverable": true,
   "categories": [
     "tv"
   ],
