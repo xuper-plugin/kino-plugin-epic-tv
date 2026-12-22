@@ -1,12 +1,13 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "apiVersion": 35,
   "entry": "plugin.js",
-  "icon": "icon.png",
-  "description": "Agenda de deportes en vivo y canales de TV en un solo lugar. En preparación.",
-  "descriptionEn": "Live sports agenda and TV channels in one place. Work in progress.",
+  "visualBrowser": true,
+  "browser": true,
+  "description": "Canales de TV en vivo y agenda de deportes.",
+  "descriptionEn": "Live TV channels and sports schedule.",
   "author": "xuper-plugin",
   "discoverable": true,
   "categories": [
@@ -16,15 +17,11 @@
   "capabilities": [
     "home",
     "channels",
-    "browse",
     "resolve",
-    "drm",
     "screen"
   ],
   "hosts": [
-    "playlatam.site",
-    "api.entrada-sur.workers.dev",
-    "pelotalibretv.net.pe"
+    "cinebetix.com"
   ],
   "streamHosts": "any",
   "liveStreamHosts": "any",
@@ -43,12 +40,22 @@
       "labelEn": "Open app"
     }
   },
-  "secrets": {
-    "epicKey": {
-      "seal": "kino-sealed:v1:ayxG8AaohUtq91WfLZEZSjh8wooOUytm_rC_zDfA0R8T35z3eR2cU-dAkc2NHyKadDSwlVOaZxaV6YVUvd2Xyl16hYLf1hcN1Uhz14gxDT-erS_l_cRoff9yZTWM0WKglMn2ejRcB0CGwIyVcHt60OD-cb7Ug-VxMqkfEQ",
-      "use": "cipher-key",
-      "encoding": "hex"
+  "settings": [
+    {
+      "key": "verificar",
+      "label": "Verificar (pasar el control humano)",
+      "labelEn": "Verify (pass the human check)",
+      "type": "action"
     },
-    "epicHeader": "kino-sealed:v1:hropFjg175gp74WMI9G4eOAhBfYKCKdiaRh7p94iFRdx_HVDZ2st3zaUSrhRq7eRrYm0uEOGR-zc8DujNqlxeD-x2GR_9eQN8UhPOLXbbIU7sIzric-DeFyNoqk"
+    {
+      "key": "cookieHeader",
+      "label": "Cookie de sesión (o pégala a mano)",
+      "labelEn": "Session cookie (or paste by hand)",
+      "type": "password"
+    }
+  ],
+  "signature": {
+    "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
+    "value": "35ec4392278bfd0ef884e668f3f49dbb4002089c7bab2298c166b22605c8f40687417766fd8bf77be96d5758043a65cddd981875e6b51ddd21a07c92a108c70a"
   }
 }
