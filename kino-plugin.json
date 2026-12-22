@@ -1,9 +1,10 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "apiVersion": 35,
   "entry": "plugin.js",
+  "icon": "icon.png",
   "visualBrowser": true,
   "browser": true,
   "description": "Canales de TV en vivo y agenda de deportes.",
@@ -14,6 +15,10 @@
     "tv"
   ],
   "color": "#3A5BFF",
+  "theme": {
+    "accent": "#3A5BFF",
+    "onAccent": "#FFFFFF"
+  },
   "capabilities": [
     "home",
     "channels",
@@ -56,6 +61,6 @@
   ],
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "58fe27592ad15ed33449fc873874efc50351a379c9825f92bc227b41d248748632159d7ef2508effcc757f572c2b4918fbd3a5e8a11787010758f75645e0a501"
+    "value": "0402c2efb1d529f325c7afb39daee324657c90c9eeaa399b03f639a58a5caf4e64497ed7542d13cf4964ef5859ef7e821efa7225a14b256c29c4263cc26d000d"
   }
 }
