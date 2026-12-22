@@ -97,6 +97,11 @@ function liveChannelItem(ch, catId) {
   return compact({ id: ch.channelCode, title: ch.channelName || "", ref: "live:" + enc(ch.channelCode), logo: ch.logoUrl, categoryId: catId });
 }
 
+function channelStream(ch) {
+  const url = /^https?:/.test(ch.playUrl) ? ch.playUrl : WEB_BASE + ch.playUrl;
+  return compact({ url, mime: "application/vnd.apple.mpegurl", headers: url.startsWith(WEB_BASE + "/") ? streamHeaders() : undefined, expiresInSeconds: 300 });
+}
+
 async function resolveLive(ref) {
   const code = dec(String(ref).slice("live:".length));
   if (!code) throw kino.error("not_found", "canal sin código");
@@ -104,8 +109,7 @@ async function resolveLive(ref) {
   let ch;
   for (const c of cols) { ch = (c.liveAddressList || []).find((x) => x.channelCode === code); if (ch) break; }
   if (!ch || !ch.playUrl) throw kino.error("not_found", "canal no encontrado");
-  const url = /^https?:/.test(ch.playUrl) ? ch.playUrl : WEB_BASE + ch.playUrl;
-  return compact({ url, mime: "application/vnd.apple.mpegurl", headers: url.startsWith(WEB_BASE) ? streamHeaders() : undefined, expiresInSeconds: 300 });
+  return channelStream(ch);
 }
 
 // ==================== DEPORTES: eventos ====================
@@ -121,63 +125,35 @@ async function sportsData() {
   const scores = (mcRes && mcRes.marcadores) || {};
   return ((evRes && evRes.eventos) || []).slice(0, MAX_EVENTS).map((e) => {
     const m = scores[e.matchId];
-    // Canales: nombres de las señales del evento (para buscar en /api/channels al reproducir).
-    const canales = [];
-    for (const x of (e.enlaces || [])) {
-      for (const n of [x.canal, x.nombre]) if (n && !canales.includes(n)) canales.push(n);
-      if (x.web) { const ms = /stream=([^&]+)/.exec(x.web); if (ms && !canales.includes(ms[1])) canales.push(ms[1]); }
-      if (canales.length >= 4) break;
-    }
-    return compact({ id: e.id, deporte: e.deporte, liga: e.liga, inicio: e.inicio, local: e.local, visitante: e.visitante, localLogo: e.localLogo, visitanteLogo: e.visitanteLogo, estado: (m && m.estado) || undefined, scoreL: m ? String(m.local) : undefined, scoreV: m ? String(m.visitante) : undefined, canales: canales.length ? canales : undefined });
+    return compact({ id: e.id, deporte: e.deporte, liga: e.liga, inicio: Date.parse(e.inicio) || undefined, local: e.local, visitante: e.visitante, localLogo: e.localLogo, visitanteLogo: e.visitanteLogo, estado: (m && m.estado) || undefined, scoreL: m ? String(m.local) : undefined, scoreV: m ? String(m.visitante) : undefined });
   });
 }
 
-// Busca un canal reproducible por nombre (normaliza y compara en ambos sentidos).
-async function findChannelByName(name) {
-  const cols = await channelsData();
-  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const t = norm(name);
-  if (t.length < 3) return null;
-  for (const c of cols) {
-    for (const x of (c.liveAddressList || [])) {
-      if (!x.webPlayable) continue;
-      const n = norm(x.channelName);
-      if (n.includes(t) || t.includes(n)) return x;
-    }
-  }
+const channelKey = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/\+/g, "plus").replace(/\b(fhd|uhd|hd|sd|4k|respaldo)\b/g, "").replace(/\b0+(?=\d)/g, "").replace(/[^a-z0-9]/g, "");
+
+// Primero el nombre exacto de cualquier señal; si no hay, un canal que lo contenga sin ser otro número ("ESPN" no es "ESPN 3").
+function matchChannel(cols, names) {
+  const list = cols.flatMap((c) => c.liveAddressList || []).filter((x) => x.webPlayable && x.playUrl).map((x) => [channelKey(x.channelName), x]);
+  const keys = names.map(channelKey).filter((k) => k.length >= 3);
+  for (const k of keys) { const hit = list.find(([n]) => n === k); if (hit) return hit[1]; }
+  for (const k of keys) { const hit = list.find(([n]) => n.includes(k) && !/^(\d|plus)/.test(n.slice(n.indexOf(k) + k.length))); if (hit) return hit[1]; }
   return null;
 }
 
 async function resolveEvent(ref) {
-  const id = String(ref).slice("evt:".length);
-  // Re-pide los eventos (público, cacheado en HTTP) para obtener los enlaces frescos.
-  const evRes = await publicGet("deportes/eventos.json").catch(() => ({}));
-  const ev = ((evRes && evRes.eventos) || []).find((e) => String(e.id) === String(id));
+  const id = dec(String(ref).slice("evt:".length));
+  const evRes = await publicGet("deportes/eventos.json");
+  const ev = ((evRes && evRes.eventos) || []).find((e) => String(e.id) === id);
   if (!ev) throw kino.error("not_found", "evento no encontrado");
-  const names = [];
-  for (const x of (ev.enlaces || [])) {
-    for (const n of [x.canal, x.nombre]) if (n && !names.includes(n)) names.push(n);
-    if (x.web) { const ms = /stream=([^&]+)/.exec(x.web); if (ms && !names.includes(ms[1])) names.push(ms[1]); }
-  }
-  for (const name of names) {
-    const ch = await findChannelByName(name).catch(() => null);
-    if (ch && ch.playUrl) {
-      const url = /^https?:/.test(ch.playUrl) ? ch.playUrl : WEB_BASE + ch.playUrl;
-      return compact({ url, mime: "application/vnd.apple.mpegurl", headers: url.startsWith(WEB_BASE) ? streamHeaders() : undefined, expiresInSeconds: 300 });
-    }
-  }
-  throw kino.error("unavailable", "no se encontró canal para este evento");
+  const names = (ev.enlaces || []).flatMap((x) => [x.canal, x.nombre, (/stream=([^&]+)/.exec(x.web || "") || [])[1]]).filter(Boolean);
+  const ch = matchChannel(await channelsData(), names);
+  if (!ch) throw kino.error("unavailable", "no se encontró canal para este evento");
+  return channelStream(ch);
 }
 
 // ==================== SCREEN ====================
 const tw = (es, en, k = "text") => ({ [k]: es, [k + "En"]: en });
-const dp = (v) => Math.min(400, Math.max(0, Math.round(Number(v)) || 0));
-function look(c) {
-  const insets = c.insets && typeof c.insets === "object" ? c.insets : {};
-  const tv = c.device === "tv";
-  return { tv, top: dp(insets.top), bottom: dp(insets.bottom) };
-}
-const PAD = { compact: 12, expanded: 24 };
 const GRID = { compact: 3, medium: 4, expanded: 6 };
 const LIVE_PER_COL = 18;
 const heading = (key, es, en) => ({ type: "Text", key, style: "h5", bold: true, ...tw(es, en) });
@@ -185,10 +161,10 @@ const safeKey = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, "_");
 
 // ---- Canales: grid por columna/categoría ----
 function liveCell(c) {
-  return { type: "Column", key: "ch-" + safeKey(c[0]), gap: 4,
+  return { type: "Column", key: "ch-" + safeKey(c[0]), gap: 4, background: "surface", radius: "medium", padding: 8,
     onTap: { go: { play: { ref: c[4], kind: "live", id: c[0], title: c[1] } } },
     children: [
-      { type: "Image", key: "chImg-" + safeKey(c[0]), url: c[5] || undefined, aspect: "16:9", fit: "contain", radius: "medium", background: "surfaceVariant", alt: c[1] },
+      ...(c[5] ? [{ type: "Image", key: "chImg-" + safeKey(c[0]), url: c[5], aspect: "16:9", fit: "contain", alt: c[1] }] : []),
       { type: "Text", key: "chName-" + safeKey(c[0]), style: "caption", maxLines: 1, textAlign: "center", text: c[1] },
     ]};
 }
@@ -222,7 +198,6 @@ function teamCol(logo, name, side, i) {
 
 function eventCard(e, i) {
   const live = e.estado === "live";
-  const hora = (/T(\d\d:\d\d)/.exec(e.inicio || "") || [])[1] || "";
   const hasScore = live && e.scoreL !== undefined;
   const title = (e.local || "") + " vs " + (e.visitante || "");
   const center = { type: "Column", key: "ecc" + i, crossAxisAlignment: "center", gap: 4, children: [
@@ -231,7 +206,8 @@ function eventCard(e, i) {
       : { type: "Text", key: "evs" + i, style: "h5", color: "muted", text: "VS" },
     live
       ? { type: "Text", key: "elvl" + i, style: "caption", color: "primary", text: "EN VIVO", textEn: "LIVE" }
-      : hora ? { type: "Text", key: "ehr" + i, style: "caption", color: "muted", text: hora } : null,
+      : e.inicio ? { type: "Text", key: "ehr" + i, style: "caption", color: "muted", time: e.inicio, timeFormat: "clock" } : null,
+    !live && e.inicio ? { type: "Text", key: "erl" + i, style: "caption", color: "muted", time: e.inicio, timeFormat: "relative" } : null,
   ].filter(Boolean) };
   return { type: "Column", key: "ev" + i, background: "surface", radius: "medium", padding: 12, gap: 4,
     onTap: { go: { play: { ref: "evt:" + enc(String(e.id)), kind: "live", title } } },
@@ -270,7 +246,10 @@ async function verifyWindow(thenEvent) {
       hide: VERIFY_HIDE,
       timeoutMs: 300000,
     });
-    if (r.status === "done" && r.stored) return { toast: { text: "Verificando…", textEn: "Verifying…" } };
+    if (r.status === "done" && r.stored) {
+      try { kino.storage.set("bxWeb", ""); } catch (e) { /* sin storage */ }
+      return { toast: { text: "Verificación lista.", textEn: "Verification done." } };
+    }
     if (r.status === "timeout") return { toast: { text: "Se agotó el tiempo. Intenta de nuevo.", textEn: "Timed out. Try again." } };
     return { toast: { text: "No se completó la verificación.", textEn: "Verification not completed." } };
   } catch (e) {
@@ -283,17 +262,19 @@ async function verifyWindow(thenEvent) {
 // - events: siempre disponible (endpoint público); se carga en 'open'
 // - groups: canales, solo si tiene cookie
 // - needsAuth: sin cookie → muestra panel Verificar donde irían los canales
+const loading = { type: "CircularProgressIndicator", key: "loading" };
+function shell(children) {
+  return { type: "Scaffold",
+    appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, divider: false,
+      leading: { type: "IconButton", key: "close", icon: "arrow_back", ...tw("Volver", "Back", "labelText"), onPressed: { go: { close: true } } },
+      title: { type: "Text", key: "title", style: "h4", bold: true, text: "Epic+ TV" } },
+    body: { type: "SingleChildScrollView", key: "scroll", flex: 1, children: [
+      { type: "Column", key: "body", gap: 16, padding: { top: 0, bottom: 24, start: 16, end: 16 }, crossAxisAlignment: "stretch", children }] } };
+}
+
 function mainView(ctx) {
   const state = ctx.state || {};
-  const L = look(ctx);
-  const pad = L.tv ? PAD.expanded : PAD.compact;
-  const gapTop = { type: "Spacer", key: "gt", h: L.top + 8 };
-  const end = { type: "Spacer", key: "end", h: L.bottom + 24 };
-
-  if (!state.events && !state.groups && !state.needsAuth && !state.error) {
-    // estado inicial vacío: muestra loading
-    return { type: "Column", key: "root", children: [gapTop, { type: "loadingIndicator", key: "loading" }, end] };
-  }
+  if (!state.events && !state.groups && !state.needsAuth && !state.error) return shell([loading]);
 
   const eventNodes = eventsSection(state.events);
   const channelNodes = state.needsAuth
@@ -303,16 +284,17 @@ function mainView(ctx) {
          { type: "ElevatedButton", key: "retryBtn", ...tw("Reintentar", "Retry", "labelText"), onPressed: { event: "retry" } }]
       : state.groups
         ? liveGrid(state.groups)
-        : [{ type: "loadingIndicator", key: "chLoading" }];
+        : [loading];
 
-  return { type: "Column", key: "root", padding: pad, gap: 16,
-    children: [gapTop, ...eventNodes, ...channelNodes, end] };
+  return shell([...eventNodes, ...channelNodes]);
 }
 
 // ==================== EXPORTS ====================
 export async function home() { return []; }
 export async function action(key) {
-  if (key === "verificar") return verifyWindow(null);
+  if (key !== "verificar") return;
+  const { toast } = await verifyWindow(null);
+  return { message: toast.text };
 }
 
 export async function resolve(ref) {
@@ -362,7 +344,7 @@ export async function screenEvent(ev) {
   async function loadAll(loadChannels) {
     const [events, groups] = await Promise.all([
       sportsData().catch(() => null),
-      loadChannels ? loadLive().catch((err) => { throw err; }) : Promise.resolve(undefined),
+      loadChannels ? loadLive() : Promise.resolve(undefined),
     ]);
     return { events, groups };
   }
@@ -391,7 +373,7 @@ export async function screenEvent(ev) {
         const groups = await loadLive();
         return { state: { ...state, groups, needsAuth: false, error: false } };
       } catch (err) {
-        return { state: { ...state, groups: null, needsAuth: false, error: true } };
+        return { state: { ...state, groups: null, needsAuth: isAuthError(err), error: !isAuthError(err) } };
       }
     default:
       return {};

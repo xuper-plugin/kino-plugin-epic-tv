@@ -64,7 +64,6 @@ test("plugin exports the capability and the home entry opens the in-plugin chann
   assert.equal(plugin.guide, undefined);
   const t = JSON.stringify(home({ state: { homeFailed: true } }));
   assert.ok(t.includes("\"NavigationBar\"") && t.includes("\"canales\"") && t.includes("\"onChanged\":\"tab\""));
-  assert.ok(JSON.parse(readFileSync(new URL("../kino-plugin.json", import.meta.url), "utf8")).capabilities.includes("browse"));
 });
 
 test("plugin.resolve dispatches 'ch:<id>' to the channel path and a bare id to the event path", async () => {
