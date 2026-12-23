@@ -10,7 +10,7 @@
   "description": "Canales de TV en vivo y agenda de deportes.",
   "descriptionEn": "Live TV channels and sports schedule.",
   "author": "xuper-plugin",
-  "discoverable": true,
+  "discoverable": false,
   "categories": [
     "tv"
   ],
