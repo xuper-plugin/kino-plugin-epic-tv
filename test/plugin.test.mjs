@@ -1,39 +1,46 @@
-import test, { beforeEach } from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
-import { cif1, K } from "./helpers.mjs";
-import * as plugin from "../src/plugin.js";
-import { apiGet } from "../src/api/epic.js";
-import { T, t } from "../src/i18n.js";
-import { shell } from "../src/ui/shell.js";
 
-const CRED = "ab-c.d_e.1796421385." + "a".repeat(64);
-beforeEach(() => { kino.storage.__clear(); kino.__queue.length = 0; kino.__calls.length = 0; kino.lang = "es"; });
+const P = await import("../plugin.js");
+const { readGame } = await import("../src/oleada/live.js");
 
-test("capability surface is exported", () => {
-  for (const n of ["home", "liveCategories", "liveChannels", "liveSearch", "categories", "browse", "resolve", "screen", "screenEvent"])
-    assert.equal(typeof plugin[n], "function", n);
+const store = new Map();
+globalThis.kino = {
+  lang: "es", log: () => {},
+  storage: { get: (k) => store.get(k) ?? null, set: (k, v) => void store.set(k, v), remove: (k) => void store.delete(k) },
+  error: (code, d) => Object.assign(new Error(code + ": " + d), { code }),
+};
+
+const game = { gameId: "1", gameName: "A vs B", gameState: "in", gameTime: "2026-12-26 12:30", matchName: "Liga", score: "2-1",
+  team_a: { teamName: "A", teamLogo: "http://x/a.png" }, team_b: { teamName: "B" }, channelInfoList: [{ channelCode: "espn1", channelName: "ESPN" }] };
+
+test("readGame: marcador, hora UTC, canales y escudos https", () => {
+  const e = readGame(game);
+  assert.deepEqual([e.live, e.sl, e.sv, e.t, e.ll], [true, "2", "1", Date.UTC(2026, 11, 26, 12, 30), "https://x/a.png"]);
+  assert.deepEqual(e.ch, [["espn1", "ESPN", ""]]);
+  assert.equal(readGame({ ...game, gameState: "pre", channelInfoList: [] }).sl, undefined);
+  assert.equal(readGame({}), null);
 });
 
-test("no stored cred: registers once before the first request, never again", async () => {
-  kino.__queue.push({ status: 200, body: CRED }, { status: 200, body: cif1({ a: 1 }, K) }, { status: 200, body: cif1({ a: 2 }, K) });
-  const [a, b] = await Promise.all([apiGet("/paises"), apiGet("/paises")]);
-  assert.deepEqual([a, b].map((x) => x.a).sort(), [1, 2]);
-  const paths = kino.__calls.map((c) => new URL(c.url).pathname);
-  assert.deepEqual(paths, ["/registrar", "/paises", "/paises"]);
-  assert.match(kino.storage.get("aparato"), /^[0-9a-f]{8}$/);
-  kino.__queue.push({ status: 200, body: cif1({ a: 3 }, K) });
-  await apiGet("/paises");
-  assert.equal(kino.__calls.filter((c) => c.url.endsWith("/registrar")).length, 1);
+test("sin constantes: no hay categorías y resolve pide abrir el plugin", async () => {
+  assert.deepEqual(await P.liveCategories(), []);
+  await assert.rejects(P.resolve("live:espn1"), { code: "auth_required" });
 });
 
-test("i18n: ES and EN key sets match, no empty values", () => {
-  assert.deepEqual(Object.keys(T.es).sort(), Object.keys(T.en).sort());
-  for (const l of ["es", "en"]) for (const [k, v] of Object.entries(T[l])) assert.ok(v && v.trim(), l + "." + k);
+test("pantalla: carga, partido en vivo se reproduce, bloqueo del vault", async () => {
+  const s = JSON.stringify(await P.screen({ state: {} }));
+  assert.match(s, /Skeleton/);
+  const home = JSON.stringify(await P.screen({ state: { events: [readGame(game)], cats: [], chFailed: false } }));
+  assert.match(home, /"ref":"live:espn1"/);
+  assert.match(JSON.stringify(await P.screen({ state: { blocked: "not_member" } })), /Telegram/);
+  const info = await P.screenEvent({ name: "info", arg: "1", state: { events: [readGame(game)] } });
+  assert.equal(info.sheet.title, "A vs B");
 });
 
-test("i18n: chrome flips with kino.lang", () => {
-  assert.equal(t("retry"), "Reintentar");
-  kino.lang = "en";
-  assert.equal(t("retry"), "Retry");
-  assert.equal(shell([]).appBar.leading.labelTextEn, "Back");
+test("pantalla: agenda y canales dibujan", async () => {
+  const events = [readGame(game), readGame({ ...game, gameId: "2", gameState: "pre", channelInfoList: [] })];
+  const ch = { cat: "78832", q: "", page: 0, more: true, items: [["espn1", "ESPN", ""]] };
+  const base = { events, cats: [["78832", "Deportes"]], sport: ch.items, sportCat: ["78832", "Deportes"], ch };
+  for (const tab of ["inicio", "agenda", "canales"]) assert.doesNotMatch(JSON.stringify(await P.screen({ state: { ...base, tab } })), /Skeleton/);
+  assert.match(JSON.stringify(await P.screen({ state: { ...base, tab: "canales" } })), /pgNext/);
 });

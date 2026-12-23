@@ -1,18 +1,12 @@
 # Epic+ TV (Kino plugin)
 
-Live sports agenda and TV channels inside Kino. Source in `src/`, bundled with `npm run build` into `plugin.js`.
+Partidos en vivo y canales de deportes. Motor de Oleada TV (`src/oleada/`, copia sin relay), pantalla propia (`src/ui.js`).
+`plugin.js` es el bundle: se edita `src/` y se corre `npm run build`, luego `npm test` y `npm run validate`.
 
-Validate: `node <kino>/plugins/sdk/validate.mjs .`
+## Constantes en la bóveda
 
-The `epicKey` / `epicHeader` secrets in `kino-plugin.json` are placeholders until the owner seals the real value
-(see `TODO(owner)` in the task report): `node sdk/seal.mjs --repo xuper-plugin/kino-plugin-epic-tv --name epicKey --use cipher-key --encoding hex`.
+No van en el código. Desde `kino-plugin-oleadatv` (que tiene `.kino-vault.json`):
 
-## TODO(owner): seal the Epic SECRET here
+    node scripts/vault-blob.mjs --repo xuper-plugin/kino-plugin-epic-tv --manifest ../xuper-plugin/kino-plugin-epic-tv/kino-plugin.json --out ../xuper-plugin/kino-plugin-epic-tv/.kino-vault-blob.json
 
-`kino-plugin.json` has NO `secrets` block yet: the validator rejects a placeholder seal, and the plaintext must not be invented
-or committed. Seal the same bytes twice (names are free; code will use them) and add under `secrets`:
-
-- typed key: `node sdk/seal.mjs --repo xuper-plugin/kino-plugin-epic-tv --name epicKey --use cipher-key --encoding hex`
-- header secret: `node sdk/seal.mjs --repo xuper-plugin/kino-plugin-epic-tv --name epicHeader`
-
-Both only travel to hosts listed in `hosts` (playlatam.site is the intended one).
+Pega `.kino-vault-blob.json` en https://secrets.kinoverse.app (repo ya publicado y firmado) y vuelve a firmar. Cada corrida rota la clave.

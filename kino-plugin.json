@@ -1,14 +1,12 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
-  "visualBrowser": true,
-  "browser": true,
-  "description": "Canales de TV en vivo y agenda de deportes.",
-  "descriptionEn": "Live TV channels and sports schedule.",
+  "description": "Partidos en vivo y canales de deportes.",
+  "descriptionEn": "Live matches and sports channels.",
   "author": "xuper-plugin",
   "discoverable": false,
   "categories": [
@@ -23,14 +21,19 @@
     "home",
     "channels",
     "resolve",
-    "screen"
+    "screen",
+    "identity",
+    "vault"
   ],
   "hosts": [
-    "cinebetix.com"
+    "cobgj.qw5ld24mj.com",
+    "koexy.78j1e2zk.com",
+    "www.thesportsdb.com",
+    "r2.thesportsdb.com",
+    "*.githubusercontent.com"
   ],
   "streamHosts": "any",
   "liveStreamHosts": "any",
-  "fetchHosts": "any",
   "screen": {
     "label": "Epic+ TV",
     "labelEn": "Epic+ TV",
@@ -45,22 +48,15 @@
       "labelEn": "Open app"
     }
   },
-  "settings": [
-    {
-      "key": "verificar",
-      "label": "Verificar (pasar el control humano)",
-      "labelEn": "Verify (pass the human check)",
-      "type": "action"
-    },
-    {
-      "key": "cookieHeader",
-      "label": "Cookie de sesión (o pégala a mano)",
-      "labelEn": "Session cookie (or paste by hand)",
-      "type": "password"
+  "secrets": {
+    "constKey": {
+      "seal": "kino-sealed:v1:x8IPzoMpq1Y2ZeC6OGHNvQYUX57PgKWeF4YBIT3ZxR2kv4sn2lhV_lR6EwkqrtsmQOqHVuA7SnEjzMHg3hWXg1cVc1xFpMFgdS-rP1ufOBqmucs7uwcAS_HFlyQ",
+      "use": "cipher-key",
+      "encoding": "hex"
     }
-  ],
+  },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "0402c2efb1d529f325c7afb39daee324657c90c9eeaa399b03f639a58a5caf4e64497ed7542d13cf4964ef5859ef7e821efa7225a14b256c29c4263cc26d000d"
+    "value": "c78f987b002c0a8a4eb03f33b34b8530993a70445f66d508cedc3c9093f040c43814f669d857cba6aeacecdabf5ae20c1ffbcf4c089aa086c0789e608122dc06"
   }
 }

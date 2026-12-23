@@ -2,3 +2,4 @@ node_modules/
 .kino-files/
 .kino-secrets.json
 .kino-*.json
+.kino-vault*.json

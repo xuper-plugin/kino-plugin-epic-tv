@@ -4,9 +4,17 @@
   "type": "module",
   "description": "Epic+ TV: live sports agenda and TV channels for Kino. Source in src/, bundled into plugin.js.",
   "scripts": {
-    "build": "echo 'Single-file plugin: edit plugin.js directly'",
+    "build": "esbuild src/plugin.js --bundle --format=esm --target=es2020 --outfile=plugin.js",
     "validate": "node sdk/validate.mjs . --repo xuper-plugin/kino-plugin-epic-tv",
-    "test": "node --import ./test/preload.mjs --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs"
   },
-  "devDependencies": { "esbuild": "^0.21.0" }
+  "devDependencies": {
+    "esbuild": "^0.21.0"
+  },
+  "dependencies": {
+    "@noble/ciphers": "*",
+    "@noble/curves": "*",
+    "@noble/hashes": "*",
+    "fflate": "^0.8.4"
+  }
 }
