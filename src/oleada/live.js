@@ -37,6 +37,10 @@ export function channelPage(columnId, page = 1) {
   });
 }
 
+// El EPG no dice el deporte; la URL de ESPN del partido sí (".../nba/game/_/gameId/...").
+const LEAGUES = { nba: "Baloncesto", wnba: "Baloncesto", "mens-college-basketball": "Baloncesto", nfl: "Fútbol americano", "college-football": "Fútbol americano", mlb: "Béisbol", nhl: "Hockey" };
+const sportOf = (url) => LEAGUES[(/espn\.com\/([a-z-]+)\//.exec(str(url)) || [])[1]] || "Fútbol";
+
 // shortcut: el índice de búsqueda lee hasta MAX_PAGES páginas por columna y vive en memoria; subirlo si faltan canales.
 let index = null;
 export function _resetIndex() { index = null; }
@@ -44,16 +48,21 @@ export async function searchChannels(query) {
   const q = fold(query).trim();
   if (q.length < 2) return [];
   if (!index || Date.now() - index.at > TTL) {
+    let failed = null;
     const perColumn = await Promise.all(SPORTS.map(async ([id]) => {
       const out = [];
+      try {
       for (let p = 1; p <= MAX_PAGES; p++) {
         const r = await channelPage(id, p);
         out.push(...r.items);
         if (!r.more) break;
       }
+      } catch (e) { failed = e; } // una columna caída no tumba la búsqueda
       return out;
     }));
-    index = { at: Date.now(), items: [...new Map(perColumn.flat().map((c) => [c.id, c])).values()] };
+    const items = [...new Map(perColumn.flat().map((c) => [c.id, c])).values()];
+    if (failed && !items.length) throw failed;
+    index = { at: failed ? 0 : Date.now(), items }; // incompleto: sirve ahora y se rehace en la próxima búsqueda
   }
   return index.items.filter((c) => fold(c.title).includes(q)).slice(0, 60);
 }
@@ -72,7 +81,7 @@ export function readGame(g, badges = {}) {
     .map((c) => [str(c && c.channelCode), str(c && c.channelName) || str(c && c.channelCode), ""])
     .filter((c) => ID_RE.test(c[0]));
   return {
-    id, dep: "Fútbol", liga: str(g.matchName) || undefined, t, l, v: v || undefined,
+    id, dep: sportOf(g.gameUrl), liga: str(g.matchName) || undefined, t, l, v: v || undefined,
     ll: https(badges[l] || a.teamLogo) || undefined, vl: https(badges[v] || b.teamLogo) || undefined,
     live: live || undefined, over: over || undefined,
     ...(score ? { sl: score[1], sv: score[2] } : {}), ch,

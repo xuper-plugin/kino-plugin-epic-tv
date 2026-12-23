@@ -116,7 +116,7 @@ function heroPage(e) {
       { type: "Row", key: k + "Mid", gap: 8, crossAxisAlignment: "center", children: e.v ? [side("A", e.ll, e.l), middle, side("B", e.vl, e.v)] : [side("A", e.ll, e.l), middle] },
       { type: "Row", key: k + "Act", mainAxisAlignment: "end", gap: 8, children: [
         ...e.live && e.ch.length > 1 ? [{ type: "TextButton", key: k + "Ch", ...tw("Otros canales", "Other channels", "labelText"), onPressed: { event: "info", arg: e.id } }] : [],
-        { type: "ElevatedButton", key: k + "Go", icon: e.live ? "play" : "schedule", ...e.live ? tw("Ver ahora", "Watch now", "labelText") : tw("D\xF3nde verlo", "Where to watch", "labelText"), onPressed: tapFor(e) }
+        { type: "ElevatedButton", key: k + "Go", icon: e.live && e.ch.length ? "play" : "schedule", ...e.live && e.ch.length ? tw("Ver ahora", "Watch now", "labelText") : tw("D\xF3nde verlo", "Where to watch", "labelText"), onPressed: tapFor(e) }
       ] }
     ] }
   ] };
@@ -151,14 +151,16 @@ function eventRow(e, showLiga) {
   };
 }
 var eventGrid = (key, events, showLiga) => ({ type: "GridView", key, columns: EVENT_COLS, gap: 8, children: events.map((e) => eventRow(e, showLiga)) });
-var blockedView = (code) => ({
-  type: "emptyState",
-  key: "blocked",
-  icon: "lock",
-  ...code === "not_member" ? tw("Solo para miembros del grupo de Kino en Telegram", "Only for members of Kino's Telegram group", "title") : tw("No se pudo activar", "Could not activate", "title"),
-  ...tw("Revisa tu conexi\xF3n y reintenta.", "Check your connection and retry."),
-  action: { ...tw("Reintentar", "Retry", "label"), onTap: { event: "retry" } }
-});
+var blockedView = (code) => [
+  {
+    type: "emptyState",
+    key: "blocked",
+    icon: "lock",
+    ...code === "not_member" ? tw("Solo para miembros del grupo de Kino en Telegram", "Only for members of Kino's Telegram group", "title") : tw("No se pudo activar", "Could not activate", "title"),
+    ...tw("Revisa tu conexi\xF3n y reintenta.", "Check your connection and retry.")
+  },
+  { type: "ElevatedButton", key: "blockedGo", ...tw("Reintentar", "Retry", "labelText"), onPressed: { event: "retry" } }
+];
 function channelTile(c, extra) {
   const k = "ch-" + safeKey(c[0]);
   return { type: "Column", key: k, gap: 8, padding: 8, radius: "medium", background: "surface", crossAxisAlignment: "stretch", onTap: playChannel(c), ...extra, children: [
@@ -264,7 +266,7 @@ var REFRESH_MS = 6e4;
 function mainView(ctx) {
   const s = ctx.state || {};
   const tab = tabOf(s);
-  const loading = s.blocked ? [blockedView(s.blocked)] : [
+  const loading = s.blocked ? blockedView(s.blocked) : [
     { type: "Skeleton", key: "skH", shape: "block", h: HERO_H },
     { type: "Skeleton", key: "skT", shape: "line", width: 160 },
     { type: "GridView", key: "skG", columns: EVENT_COLS, gap: 8, children: [1, 2, 3].map((i) => ({ type: "Skeleton", key: "sk" + i, shape: "block", h: 80 })) }
@@ -3951,7 +3953,14 @@ async function getSession({ fetchImpl } = {}) {
   }
   return null;
 }
-async function activate({ fetchImpl } = {}) {
+var _activating = null;
+function activate(opts = {}) {
+  _activating || (_activating = doActivate(opts).finally(() => {
+    _activating = null;
+  }));
+  return _activating;
+}
+async function doActivate({ fetchImpl } = {}) {
   const sess = await anonSession({ fetchImpl });
   if (canActivateTrial(sess.meta)) {
     try {
@@ -3994,8 +4003,8 @@ async function withAuth(fn, { fetchImpl } = {}) {
     return await fn(sess);
   } catch (e) {
     if (!isExpired(e)) throw e;
-    resetSession();
-    const fresh = await activate({ fetchImpl });
+    if (_cached === sess) resetSession();
+    const fresh = _cached || await activate({ fetchImpl });
     return await fn(fresh);
   }
 }
@@ -4058,21 +4067,30 @@ function channelPage(columnId, page = 1) {
     return { items, more: list.length >= PAGE_SIZE };
   });
 }
+var LEAGUES = { nba: "Baloncesto", wnba: "Baloncesto", "mens-college-basketball": "Baloncesto", nfl: "F\xFAtbol americano", "college-football": "F\xFAtbol americano", mlb: "B\xE9isbol", nhl: "Hockey" };
+var sportOf = (url) => LEAGUES[(/espn\.com\/([a-z-]+)\//.exec(str(url)) || [])[1]] || "F\xFAtbol";
 var index = null;
 async function searchChannels(query) {
   const q = fold(query).trim();
   if (q.length < 2) return [];
   if (!index || Date.now() - index.at > TTL) {
+    let failed2 = null;
     const perColumn = await Promise.all(SPORTS.map(async ([id]) => {
       const out = [];
-      for (let p = 1; p <= MAX_PAGES; p++) {
-        const r = await channelPage(id, p);
-        out.push(...r.items);
-        if (!r.more) break;
+      try {
+        for (let p = 1; p <= MAX_PAGES; p++) {
+          const r = await channelPage(id, p);
+          out.push(...r.items);
+          if (!r.more) break;
+        }
+      } catch (e) {
+        failed2 = e;
       }
       return out;
     }));
-    index = { at: Date.now(), items: [...new Map(perColumn.flat().map((c) => [c.id, c])).values()] };
+    const items = [...new Map(perColumn.flat().map((c) => [c.id, c])).values()];
+    if (failed2 && !items.length) throw failed2;
+    index = { at: failed2 ? 0 : Date.now(), items };
   }
   return index.items.filter((c) => fold(c.title).includes(q)).slice(0, 60);
 }
@@ -4087,7 +4105,7 @@ function readGame(g, badges = {}) {
   const ch = (Array.isArray(g.channelInfoList) ? g.channelInfoList : []).map((c) => [str(c && c.channelCode), str(c && c.channelName) || str(c && c.channelCode), ""]).filter((c) => ID_RE.test(c[0]));
   return {
     id,
-    dep: "F\xFAtbol",
+    dep: sportOf(g.gameUrl),
     liga: str(g.matchName) || void 0,
     t,
     l,
@@ -4363,19 +4381,19 @@ async function eventsPatch(state) {
 }
 async function channelsPatch(want = {}) {
   try {
-    const q = (want.q || "").trim();
+    const typed = (want.q || "").trim(), q = typed.length >= 2 ? typed : "";
     const cat = SPORTS.some((c) => c[0] === want.cat) ? want.cat : SPORTS[0][0];
     const page = Math.max(0, Number(want.page) || 0);
     const [first, shown] = await Promise.all([
       channelPage(SPORTS[0][0], 1),
-      q.length >= 2 ? searchChannels(q).then((items) => ({ items, more: false })) : channelPage(cat, page + 1)
+      q ? searchChannels(q).then((items) => ({ items, more: false })) : channelPage(cat, page + 1)
     ]);
     return {
       chFailed: null,
       cats: SPORTS,
       sport: first.items.slice(0, 12).map(slim),
       sportCat: SPORTS[0],
-      ch: { cat, q: want.q || "", page, more: shown.more, items: shown.items.map(slim) }
+      ch: { cat, q, page, more: shown.more, items: shown.items.map(slim) }
     };
   } catch (e) {
     log2("canales fallaron", e && e.message);
@@ -4416,7 +4434,7 @@ async function screenEvent(ev) {
       return { state: a.blocked ? a : { ...a, ...await channelsPatch(ch) } };
     }
     case "tick":
-      if (state.blocked) return {};
+      if (state.blocked || !hasConsts()) return {};
       return { state: state.events && !state.cats && !state.chFailed ? await channelsPatch() : await eventsPatch(state) };
     case "tab":
       return { state: { tab: val } };

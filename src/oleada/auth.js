@@ -166,7 +166,14 @@ export async function getSession({ fetchImpl } = {}) {
   return null;
 }
 
-export async function activate({ fetchImpl } = {}) {
+// Una sola activación a la vez: llamadas en paralelo sin sesión creaban un device de prueba cada una.
+let _activating = null;
+export function activate(opts = {}) {
+  _activating ||= doActivate(opts).finally(() => { _activating = null; });
+  return _activating;
+}
+
+async function doActivate({ fetchImpl } = {}) {
   const sess = await anonSession({ fetchImpl });
   if (canActivateTrial(sess.meta)) {
     try {
@@ -207,8 +214,8 @@ export async function withAuth(fn, { fetchImpl } = {}) {
     return await fn(sess);
   } catch (e) {
     if (!isExpired(e)) throw e;
-    resetSession();
-    const fresh = await activate({ fetchImpl });
+    if (_cached === sess) resetSession(); // si otra llamada ya la renovó, se usa la nueva
+    const fresh = _cached || await activate({ fetchImpl });
     return await fn(fresh);
   }
 }

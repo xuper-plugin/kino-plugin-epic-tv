@@ -45,15 +45,15 @@ async function eventsPatch(state) {
 
 async function channelsPatch(want = {}) {
   try {
-    const q = (want.q || "").trim();
+    const typed = (want.q || "").trim(), q = typed.length >= 2 ? typed : ""; // con una letra se ve la categoría
     const cat = SPORTS.some((c) => c[0] === want.cat) ? want.cat : SPORTS[0][0];
     const page = Math.max(0, Number(want.page) || 0);
     const [first, shown] = await Promise.all([
       channelPage(SPORTS[0][0], 1),
-      q.length >= 2 ? searchChannels(q).then((items) => ({ items, more: false })) : channelPage(cat, page + 1),
+      q ? searchChannels(q).then((items) => ({ items, more: false })) : channelPage(cat, page + 1),
     ]);
     return { chFailed: null, cats: SPORTS, sport: first.items.slice(0, 12).map(slim), sportCat: SPORTS[0],
-      ch: { cat, q: want.q || "", page, more: shown.more, items: shown.items.map(slim) } };
+      ch: { cat, q, page, more: shown.more, items: shown.items.map(slim) } };
   } catch (e) { log("canales fallaron", e && e.message); return { chFailed: true }; }
 }
 
@@ -93,7 +93,7 @@ export async function screenEvent(/** @type {any} */ ev) {
       return { state: a.blocked ? a : { ...a, ...(await channelsPatch(ch)) } };
     }
     case "tick": // primero los canales que faltan; después, marcadores cada minuto
-      if (state.blocked) return {};
+      if (state.blocked || !hasConsts()) return {}; // "open" sigue activando: sin esto parpadeaba un error
       return { state: state.events && !state.cats && !state.chFailed ? await channelsPatch() : await eventsPatch(state) };
     case "tab": return { state: { tab: val } };
     case "openCat": return { state: { ...(await channelsPatch({ cat: val })), tab: "canales" } };

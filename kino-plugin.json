@@ -1,7 +1,7 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -57,6 +57,6 @@
   },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "c78f987b002c0a8a4eb03f33b34b8530993a70445f66d508cedc3c9093f040c43814f669d857cba6aeacecdabf5ae20c1ffbcf4c089aa086c0789e608122dc06"
+    "value": "72da8682f7398c9e4c9beff5605459a9a1d0f48645b00b8665e4653fd1df947dd6f9efd356231a8a754f97eef9271228ded49f55b2eb767a1db9de4ae4b38b05"
   }
 }

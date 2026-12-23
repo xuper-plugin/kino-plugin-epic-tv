@@ -44,3 +44,12 @@ test("pantalla: agenda y canales dibujan", async () => {
   for (const tab of ["inicio", "agenda", "canales"]) assert.doesNotMatch(JSON.stringify(await P.screen({ state: { ...base, tab } })), /Skeleton/);
   assert.match(JSON.stringify(await P.screen({ state: { ...base, tab: "canales" } })), /pgNext/);
 });
+
+test("deporte según la URL de ESPN", () => {
+  assert.equal(readGame({ ...game, gameUrl: "https://www.espn.com/nba/game/_/gameId/1" }).dep, "Baloncesto");
+  assert.equal(readGame({ ...game, gameUrl: "https://www.espn.com/soccer/match/_/gameId/1" }).dep, "Fútbol");
+});
+
+test("tick antes de activar no dibuja un error", async () => {
+  assert.deepEqual(await P.screenEvent({ name: "tick", state: {} }), {});
+});

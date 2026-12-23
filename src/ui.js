@@ -58,7 +58,7 @@ function heroPage(e) {
       { type: "Row", key: k + "Mid", gap: 8, crossAxisAlignment: "center", children: e.v ? [side("A", e.ll, e.l), middle, side("B", e.vl, e.v)] : [side("A", e.ll, e.l), middle] },
       { type: "Row", key: k + "Act", mainAxisAlignment: "end", gap: 8, children: [
         ...(e.live && e.ch.length > 1 ? [{ type: "TextButton", key: k + "Ch", ...tw("Otros canales", "Other channels", "labelText"), onPressed: { event: "info", arg: e.id } }] : []),
-        { type: "ElevatedButton", key: k + "Go", icon: e.live ? "play" : "schedule", ...(e.live ? tw("Ver ahora", "Watch now", "labelText") : tw("Dónde verlo", "Where to watch", "labelText")), onPressed: tapFor(e) }] },
+        { type: "ElevatedButton", key: k + "Go", icon: e.live && e.ch.length ? "play" : "schedule", ...(e.live && e.ch.length ? tw("Ver ahora", "Watch now", "labelText") : tw("Dónde verlo", "Where to watch", "labelText")), onPressed: tapFor(e) }] },
     ] }] };
 }
 
@@ -83,9 +83,10 @@ function eventRow(e, showLiga) {
 const eventGrid = (key, events, showLiga) => ({ type: "GridView", key, columns: EVENT_COLS, gap: 8, children: events.map((e) => eventRow(e, showLiga)) });
 
 // Sin constantes del vault no hay nada que mostrar: se dice por qué y se deja reintentar.
-const blockedView = (code) => ({ type: "emptyState", key: "blocked", icon: "lock",
+const blockedView = (code) => [{ type: "emptyState", key: "blocked", icon: "lock",
   ...(code === "not_member" ? tw("Solo para miembros del grupo de Kino en Telegram", "Only for members of Kino's Telegram group", "title") : tw("No se pudo activar", "Could not activate", "title")),
-  ...tw("Revisa tu conexión y reintenta.", "Check your connection and retry."), action: { ...tw("Reintentar", "Retry", "label"), onTap: { event: "retry" } } });
+  ...tw("Revisa tu conexión y reintenta.", "Check your connection and retry.") },
+  { type: "ElevatedButton", key: "blockedGo", ...tw("Reintentar", "Retry", "labelText"), onPressed: { event: "retry" } }];
 
 // ---- Canales ----
 function channelTile(c, extra) {
@@ -185,7 +186,7 @@ const REFRESH_MS = 60000;
 export function mainView(ctx) {
   const s = ctx.state || {};
   const tab = tabOf(s);
-  const loading = s.blocked ? [blockedView(s.blocked)] : [{ type: "Skeleton", key: "skH", shape: "block", h: HERO_H }, { type: "Skeleton", key: "skT", shape: "line", width: 160 },
+  const loading = s.blocked ? blockedView(s.blocked) : [{ type: "Skeleton", key: "skH", shape: "block", h: HERO_H }, { type: "Skeleton", key: "skT", shape: "line", width: 160 },
     { type: "GridView", key: "skG", columns: EVENT_COLS, gap: 8, children: [1, 2, 3].map((i) => ({ type: "Skeleton", key: "sk" + i, shape: "block", h: 80 })) }];
   const pending = !s.blocked && (!s.events || (!s.cats && !s.chFailed));
   return { type: "Scaffold", every: { ms: pending ? 1000 : REFRESH_MS, event: "tick" },
