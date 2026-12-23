@@ -11,10 +11,10 @@ function liveRef(channelCode) {
 }
 var B64_ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 function b64ToStr(s) {
-  const t = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
+  const t2 = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
   let out = "", buf = 0, bits2 = 0;
-  for (let k = 0; k < t.length; k++) {
-    buf = buf << 6 | B64_ALPH.indexOf(t[k]);
+  for (let k = 0; k < t2.length; k++) {
+    buf = buf << 6 | B64_ALPH.indexOf(t2[k]);
     bits2 += 6;
     if (bits2 >= 8) {
       bits2 -= 8;
@@ -337,6 +337,13 @@ function consts() {
 var hasConsts = () => consts() != null;
 var AT_KEY = KEY + ":at";
 var CONSTS_FRESH_MS = 24 * 3600 * 1e3;
+function constsFresh() {
+  try {
+    return hasConsts() && Date.now() - Number(globalThis.kino.storage.get(AT_KEY) || 0) < CONSTS_FRESH_MS;
+  } catch (_) {
+    return false;
+  }
+}
 function needConsts() {
   const c = consts();
   if (c) return c;
@@ -367,36 +374,6 @@ async function refreshConsts() {
     if (consts()) return { ok: true };
     return { ok: false, code: e && e.code || "unavailable" };
   }
-}
-
-// src/oleada/badges.js
-var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/media/team/badge/q0o5001599679795.png", "ac milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png", "afc bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/gh5hc31761433174.png", "aj auxerre": "https://r2.thesportsdb.com/images/media/team/badge/lzdtbf1658753355.png", "as monaco": "https://r2.thesportsdb.com/images/media/team/badge/fl2ti01649168915.png", "as roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "alajuelense": "https://r2.thesportsdb.com/images/media/team/badge/zi9ft21707630526.png", "alianza lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "angers": "https://r2.thesportsdb.com/images/media/team/badge/ix6q4w1678808069.png", "arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "fc cologne": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png", "fc motagua": "https://r2.thesportsdb.com/images/media/team/badge/zi6mw31581857175.png", "fiorentina": "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png", "france u17": "https://r2.thesportsdb.com/images/media/team/badge/fa4m5u1788198919.png", "frosinone": "https://r2.thesportsdb.com/images/media/team/badge/a7xa151603170120.png", "fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "guadalajara": "https://r2.thesportsdb.com/images/media/team/badge/qt2hk81757606691.png", "hamburg sv": "https://r2.thesportsdb.com/images/media/team/badge/tvtppt1473453296.png", "independiente santa fe": "https://r2.thesportsdb.com/images/media/team/badge/16vs771629122765.png", "internazionale": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "paris fc": "https://r2.thesportsdb.com/images/media/team/badge/yuvtsy1447594254.png", "parma": "https://r2.thesportsdb.com/images/media/team/badge/6yiaxs1627406063.png", "rb leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "real espa\xF1a": "https://r2.thesportsdb.com/images/media/team/badge/i28zh01589120247.png", "sc freiburg": "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png", "saprissa": "https://r2.thesportsdb.com/images/media/team/badge/tvj33z1707630611.png", "sassuolo": "https://r2.thesportsdb.com/images/media/team/badge/xystvp1448806138.png", "schalke 04": "https://r2.thesportsdb.com/images/media/team/badge/hnci291621593978.png", "senegal u17": "https://r2.thesportsdb.com/images/media/team/badge/wg09dx1731000589.png", "aston villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "atl\xE9tico bucaramanga": "https://r2.thesportsdb.com/images/media/team/badge/rtjs411576157184.png", "bayer leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "bayern munich": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "bologna": "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png", "borussia dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "borussia m\xF6nchengladbach": "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png", "brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "brest": "https://r2.thesportsdb.com/images/media/team/badge/z69be41598797026.png", "brighton & hove albion": "https://r2.thesportsdb.com/images/media/team/badge/zn0x7h1605371909.png", "como": "https://r2.thesportsdb.com/images/media/team/badge/02x81t1627405841.png", "coventry city": "https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png", "cruz azul": "https://r2.thesportsdb.com/images/media/team/badge/wcd2yi1781543370.png", "crystal palace": "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png", "eintracht frankfurt": "https://r2.thesportsdb.com/images/media/team/badge/rurwpy1473453269.png", "everton": "https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png", "fc augsburg": "https://r2.thesportsdb.com/images/media/team/badge/xqyyvq1473453233.png", "ipswich town": "https://r2.thesportsdb.com/images/media/team/badge/mdj1ey1634670785.png", "italy u17": "https://r2.thesportsdb.com/images/media/team/badge/o7tny81731992143.png", "jamaica": "https://r2.thesportsdb.com/images/media/team/badge/v6mk4r1594321722.png", "lens": "https://r2.thesportsdb.com/images/media/team/badge/3pxoum1598797195.png", "lille": "https://r2.thesportsdb.com/images/media/team/badge/txcsg21741597962.png", "liverpool": "https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png", "lorient": "https://r2.thesportsdb.com/images/media/team/badge/sxsttw1473504748.png", "lyon": "https://r2.thesportsdb.com/images/media/team/badge/blk9771656932845.png", "mainz": "https://r2.thesportsdb.com/images/media/team/badge/fhm9v51552134916.png", "mamelodi sundowns": "https://r2.thesportsdb.com/images/media/team/badge/u3md311784744590.png", "manchester city": "https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png", "manchester united": "https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png", "marseille": "https://r2.thesportsdb.com/images/media/team/badge/c6bazh1779212287.png", "napoli": "https://r2.thesportsdb.com/images/media/team/badge/l8qyxv1742982541.png", "sporting san jos\xE9": "https://r2.thesportsdb.com/images/media/team/badge/7wzxlo1606770023.png", "stade rennais": "https://r2.thesportsdb.com/images/media/team/badge/ypturx1473504818.png", "strasbourg": "https://r2.thesportsdb.com/images/media/team/badge/b8k77w1766625501.png", "sunderland": "https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png", "tsg hoffenheim": "https://r2.thesportsdb.com/images/media/team/badge/9hwvb21621593919.png", "torino": "https://r2.thesportsdb.com/images/media/team/badge/xxprty1448806802.png", "toulouse": "https://r2.thesportsdb.com/images/media/team/badge/17eqox1688449282.png", "troyes": "https://r2.thesportsdb.com/images/media/team/badge/sl5kzg1766617559.png", "udinese": "https://r2.thesportsdb.com/images/media/team/badge/vwvstr1448806811.png", "united states": "https://r2.thesportsdb.com/images/media/team/badge/86mluc1731001482.png" };
-
-// src/oleada/teamLogos.js
-var KEY2 = "oltv:badges";
-function store() {
-  const s = globalThis.kino && globalThis.kino.storage;
-  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
-}
-function loadCache() {
-  try {
-    const o = JSON.parse(store()?.get(KEY2) || "{}");
-    return o && typeof o === "object" ? o : {};
-  } catch (_) {
-    return {};
-  }
-}
-function badgesFor(names) {
-  const out = {};
-  try {
-    const cached = loadCache();
-    for (const n of new Set((names || []).filter((x) => typeof x === "string" && x.trim()))) {
-      const norm = n.trim().toLowerCase();
-      out[n] = typeof badges_default[norm] === "string" && badges_default[norm] ? badges_default[norm] : typeof cached[norm] === "string" ? cached[norm] : "";
-    }
-  } catch (_) {
-  }
-  return out;
 }
 
 // node_modules/@noble/hashes/_u64.js
@@ -975,13 +952,13 @@ function tonelliShanks(P) {
       throw new Error("Cannot find square root");
     let M = S2;
     let c = F.mul(F.ONE, cc);
-    let t = F.pow(n, Q);
+    let t2 = F.pow(n, Q);
     let R = F.pow(n, Q1div2);
-    while (!F.eql(t, F.ONE)) {
-      if (F.is0(t))
+    while (!F.eql(t2, F.ONE)) {
+      if (F.is0(t2))
         throw new Error("Cannot find square root: probably non-prime P");
       let i = 1;
-      let t_tmp = F.sqr(t);
+      let t_tmp = F.sqr(t2);
       while (!F.eql(t_tmp, F.ONE)) {
         i++;
         t_tmp = F.sqr(t_tmp);
@@ -992,7 +969,7 @@ function tonelliShanks(P) {
       const b = F.pow(c, exponent);
       M = i;
       c = F.sqr(b);
-      t = F.mul(t, c);
+      t2 = F.mul(t2, c);
       R = F.mul(R, b);
     }
     return R;
@@ -1312,10 +1289,10 @@ function getWindowSize(P) {
 }
 function oddMultiples(p, size) {
   const dbl = p.double();
-  const t = [p];
+  const t2 = [p];
   for (let j = 1; j < size; j++)
-    t.push(t[j - 1].add(dbl));
-  return t;
+    t2.push(t2[j - 1].add(dbl));
+  return t2;
 }
 function wnafDigits(n, W) {
   const size = 2 ** W;
@@ -2040,8 +2017,8 @@ function montgomery(curveDef) {
     let x_3 = u;
     let z_3 = _1n5;
     const kx = k ^ k >> _1n5;
-    for (let t = BigInt(montgomeryBits - 1); t >= _0n5; t--) {
-      const mask2 = cmask(P, kx >> t);
+    for (let t2 = BigInt(montgomeryBits - 1); t2 >= _0n5; t2--) {
+      const mask2 = cmask(P, kx >> t2);
       ({ x_2, x_3 } = swap(mask2, x_2, x_3));
       ({ x_2: z_2, x_3: z_3 } = swap(mask2, z_2, z_3));
       const A = x_2 + z_2;
@@ -2515,17 +2492,17 @@ function mul(a, b) {
   return res;
 }
 var sbox = /* @__PURE__ */ (() => {
-  const t = new Uint8Array(256);
+  const t2 = new Uint8Array(256);
   for (let i = 0, x = 1; i < 256; i++, x ^= mul2(x))
-    t[i] = x;
+    t2[i] = x;
   const box = new Uint8Array(256);
   box[0] = 99;
   for (let i = 0; i < 255; i++) {
-    let x = t[255 - i];
+    let x = t2[255 - i];
     x |= x << 8;
-    box[t[i]] = (x ^ x >> 4 ^ x >> 5 ^ x >> 6 ^ x >> 7 ^ 99) & 255;
+    box[t2[i]] = (x ^ x >> 4 ^ x >> 5 ^ x >> 6 ^ x >> 7 ^ 99) & 255;
   }
-  clean(t);
+  clean(t2);
   return box;
 })();
 var invSbox = /* @__PURE__ */ (() => {
@@ -2537,30 +2514,30 @@ var invSbox = /* @__PURE__ */ (() => {
 var rotr32_8 = (n) => n << 24 | n >>> 8;
 var rotl32_8 = (n) => n << 8 | n >>> 24;
 var genEncT = (shift) => {
-  const t = new Int32Array(256);
+  const t2 = new Int32Array(256);
   for (let i = 0; i < 256; i++) {
     const s = sbox[i];
     let v = mul(s, 3) << 24 | s << 16 | s << 8 | mul(s, 2);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t[i] = v;
+    t2[i] = v;
   }
-  return t;
+  return t2;
 };
 var TE0 = /* @__PURE__ */ genEncT(0);
 var TE1 = /* @__PURE__ */ genEncT(1);
 var TE2 = /* @__PURE__ */ genEncT(2);
 var TE3 = /* @__PURE__ */ genEncT(3);
 var genDecT = (shift) => {
-  const t = new Int32Array(256);
+  const t2 = new Int32Array(256);
   for (let i = 0; i < 256; i++) {
     const s = invSbox[i];
     let v = mul(s, 11) << 24 | mul(s, 13) << 16 | mul(s, 9) << 8 | mul(s, 14);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t[i] = v;
+    t2[i] = v;
   }
-  return t;
+  return t2;
 };
 var TD0 = /* @__PURE__ */ genDecT(0);
 var TD1 = /* @__PURE__ */ genDecT(1);
@@ -2593,12 +2570,12 @@ function expandKeyInto(key, out) {
   for (let i = 0, p = 0; i < nk; i++, p += 4)
     out[i] = le32(key, p);
   for (let i = nk; i < totalWords; i++) {
-    let t = out[i - 1];
+    let t2 = out[i - 1];
     if (i % nk === 0)
-      t = subWord(rotr32_8(t)) ^ xPowers[i / nk - 1];
+      t2 = subWord(rotr32_8(t2)) ^ xPowers[i / nk - 1];
     else if (nk > 6 && (i & 7) === 4)
-      t = subWord(t);
-    out[i] = out[i - nk] ^ t;
+      t2 = subWord(t2);
+    out[i] = out[i - nk] ^ t2;
   }
   return totalWords;
 }
@@ -3002,8 +2979,8 @@ var cbc = /* @__PURE__ */ wrapCipher({ blockSize: 16, nonceLength: 16 }, functio
 });
 
 // src/oleada/crypto.js
-function utf8Encode(str3) {
-  const s = String(str3 == null ? "" : str3);
+function utf8Encode(str4) {
+  const s = String(str4 == null ? "" : str4);
   const out = [];
   for (let i = 0; i < s.length; i++) {
     let c = s.charCodeAt(i);
@@ -3113,8 +3090,8 @@ function customB64Encode(bytes) {
   }
   return out;
 }
-function customB64Decode(str3) {
-  let s = str3;
+function customB64Decode(str4) {
+  let s = str4;
   while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
   if (s.length % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
   const REV = rev();
@@ -3158,11 +3135,11 @@ function codesToString(u83) {
   for (let i = 0; i < u83.length; i += 8192) out += String.fromCharCode.apply(null, u83.subarray(i, i + 8192));
   return out;
 }
-function translate(str3, n, table, padTo4) {
+function translate(str4, n, table, padTo4) {
   const pad = padTo4 ? (4 - n % 4) % 4 : 0;
   const out = new Uint8Array(n + pad);
   for (let i = 0; i < n; i++) {
-    const c = str3.charCodeAt(i);
+    const c = str4.charCodeAt(i);
     const v = c < 128 ? table[c] : -1;
     if (v < 0) throw new Error("custom_b64: car\xE1cter fuera de alfabeto");
     out[i] = v;
@@ -3170,12 +3147,12 @@ function translate(str3, n, table, padTo4) {
   out.fill(61, n);
   return codesToString(out);
 }
-function customToStd(str3) {
-  let n = str3.length;
-  while (n > 0 && str3.charCodeAt(n - 1) === 61) n--;
+function customToStd(str4) {
+  let n = str4.length;
+  while (n > 0 && str4.charCodeAt(n - 1) === 61) n--;
   if (n % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
   maps();
-  return translate(str3, n, _toStd, true);
+  return translate(str4, n, _toStd, true);
 }
 function stdToCustom(b64) {
   let n = b64.length;
@@ -3488,16 +3465,16 @@ var inflt = function(dat, st, buf, dict) {
       var type = bits(dat, pos + 1, 3);
       pos += 3;
       if (!type) {
-        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t = s + l;
-        if (t > sl) {
+        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t2 = s + l;
+        if (t2 > sl) {
           if (fst)
             err(0);
           break;
         }
         if (resize)
           cbuf(bt + l);
-        buf.set(dat.subarray(s, Math.min(t, s + buf.length - bt)), bt);
-        st.b = bt += l, st.p = pos = t * 8, st.f = final;
+        buf.set(dat.subarray(s, Math.min(t2, s + buf.length - bt)), bt);
+        st.b = bt += l, st.p = pos = t2 * 8, st.f = final;
         continue;
       } else if (type == 1)
         lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
@@ -3676,12 +3653,12 @@ var PortalError = class extends Error {
     this.detail = message;
   }
 };
-function buildRequestBody(sess, endpoint, bean, { authed = true, host } = {}) {
+function buildRequestBody(sess, endpoint, bean, { authed: authed2 = true, host } = {}) {
   const C = needConsts();
   const deviceBody = { ...C.device, sn: sess.sn || "", deviceToken: "", reserve1: "" };
   const body = {
     ...deviceBody,
-    ...authed ? { userId: sess.userId || "", userToken: sess.userToken } : {},
+    ...authed2 ? { userId: sess.userId || "", userToken: sess.userToken } : {},
     ...bean || {}
   };
   const wire = contentEncrypt(utf8Encode(JSON.stringify(body)), sess.keyD);
@@ -3705,8 +3682,8 @@ function nativeText(txt, keyD) {
     const k2 = globalThis.kino.crypto;
     if (typeof k2.gunzip !== "function") return null;
     try {
-      const t = k2.gunzip(b64);
-      return typeof t === "string" ? t : null;
+      const t2 = k2.gunzip(b64);
+      return typeof t2 === "string" ? t2 : null;
     } catch (_) {
       return null;
     }
@@ -3714,8 +3691,8 @@ function nativeText(txt, keyD) {
   const k = globalThis.kino.crypto;
   if (typeof k.convert === "function") {
     try {
-      const t = k.convert(b64, "base64", "utf8");
-      if (typeof t === "string") return t;
+      const t2 = k.convert(b64, "base64", "utf8");
+      if (typeof t2 === "string") return t2;
     } catch (_) {
     }
   }
@@ -3763,14 +3740,14 @@ function decodeResponse(rawText, keyD, status = 0) {
   }
   return obj;
 }
-async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {}) {
+async function call(sess, endpoint, bean, { authed: authed2 = true, host, fetchImpl } = {}) {
   const f = fetchImpl || globalThis.kino?.fetch;
   if (typeof f !== "function") throw new PortalError("transport", "fetch no disponible", endpoint);
   let lastErr;
   for (const h of host ? [host] : hostOrder()) {
     let ans;
     try {
-      const { url, headers, body } = buildRequestBody(sess, endpoint, bean, { authed, host: h });
+      const { url, headers, body } = buildRequestBody(sess, endpoint, bean, { authed: authed2, host: h });
       const res = await f(url, { method: "POST", headers, body, cookies: false });
       const status = Number(res?.status) || 0;
       let text;
@@ -3829,13 +3806,13 @@ function log(...args) {
   } catch (_) {
   }
 }
-function store2() {
+function store() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
 }
 var STORE_KEY = "oltv:session";
 function loadStored() {
-  const st = store2();
+  const st = store();
   if (!st) return null;
   try {
     const o = JSON.parse(st.get(STORE_KEY) || "null");
@@ -3851,7 +3828,7 @@ function loadStored() {
   }
 }
 function saveStored(sess) {
-  const st = store2();
+  const st = store();
   if (!st) return;
   try {
     st.set(STORE_KEY, JSON.stringify({
@@ -4009,7 +3986,7 @@ async function doActivate({ fetchImpl } = {}) {
 }
 function resetSession() {
   _cached = null;
-  const st = store2();
+  const st = store();
   if (st && typeof st.remove === "function") {
     try {
       st.remove(STORE_KEY);
@@ -4039,15 +4016,878 @@ async function withAuth(fn, { fetchImpl } = {}) {
   }
 }
 
+// src/relay/flight.js
+var flights = /* @__PURE__ */ new Map();
+var seq = 0;
+var startedAt = 0;
+function beginCall() {
+  flights.clear();
+  seq++;
+  startedAt = Date.now();
+}
+function once(key, fn, opts) {
+  const force = !!(opts && opts.force);
+  let p = force ? void 0 : flights.get(key);
+  if (!p) {
+    p = Promise.resolve().then(fn);
+    flights.set(key, p);
+  }
+  return p;
+}
+function inFlight(key) {
+  return flights.has(key);
+}
+function callStartedAt() {
+  return startedAt || Date.now();
+}
+var CLOCK_SKEW_MS = 60 * 1e3;
+
+// src/relay/config.js
+var DEFAULT_SERVER = "https://x.xkplugins.site";
+var PLUGIN_VERSION = "0.7.0";
+var MIN_KINO_FLOOR = "0.9.91";
+var PLUGIN_ID = "epic-tv";
+function serverUrl() {
+  return DEFAULT_SERVER;
+}
+function lang() {
+  try {
+    return (typeof kino !== "undefined" && kino.lang) === "en" ? "en" : "es";
+  } catch (_) {
+    return "es";
+  }
+}
+
+// src/relay/store.js
+function storage() {
+  return typeof kino !== "undefined" && kino && kino.storage ? kino.storage : null;
+}
+function log2(m) {
+  try {
+    kino.log("store: " + m);
+  } catch (_) {
+  }
+}
+function getText(key) {
+  const s = storage();
+  if (!s) return null;
+  try {
+    const v = s.get(key);
+    return typeof v === "string" ? v : null;
+  } catch (_) {
+    return null;
+  }
+}
+function getJson(key) {
+  const t2 = getText(key);
+  if (t2 === null) return null;
+  try {
+    return JSON.parse(t2);
+  } catch (_) {
+    remove(key);
+    return null;
+  }
+}
+function setText(key, text, opts) {
+  if (typeof text !== "string") throw new TypeError("store.setText(" + key + "): the value must be a string");
+  const s = storage();
+  if (!s) return false;
+  try {
+    if (opts && opts.ttlMs) s.set(key, text, { ttlMs: opts.ttlMs });
+    else s.set(key, text);
+    return true;
+  } catch (e) {
+    log2("set " + key + " failed: " + (e && (e.code || e.message) || e));
+    return false;
+  }
+}
+function setJson(key, obj, opts) {
+  return setText(key, JSON.stringify(obj), opts);
+}
+function remove(key) {
+  const s = storage();
+  if (!s) return;
+  try {
+    s.remove(key);
+  } catch (_) {
+  }
+}
+
+// src/relay/kinoGate.js
+var MIN_KEY = "oltv:relay:minKino";
+var VER = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})/;
+function parseVersion(v) {
+  const m = typeof v === "string" ? VER.exec(v.trim()) : null;
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function cmp(a, b) {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+function kinoVersion() {
+  try {
+    return typeof kino.appVersion === "string" ? kino.appVersion : "";
+  } catch (_) {
+    return "";
+  }
+}
+function minKino() {
+  const floor = parseVersion(MIN_KINO_FLOOR);
+  const told = parseVersion(getText(MIN_KEY) || "");
+  return told && cmp(told, floor) > 0 ? told.join(".") : floor.join(".");
+}
+function learnMinKino(v) {
+  const p = parseVersion(v || "");
+  if (p) setText(MIN_KEY, p.join("."));
+}
+function updateKinoText() {
+  let en = false;
+  try {
+    en = String(kino.lang || "es").startsWith("en");
+  } catch (_) {
+  }
+  return updateKinoTextIn(en ? "en" : "es");
+}
+function updateKinoError() {
+  const e = kino.error("unavailable", "Epic+ TV: Kino " + (kinoVersion() || "?") + " is older than " + minKino(), { userMessage: updateKinoText() });
+  try {
+    e.updateKino = true;
+  } catch (_) {
+  }
+  return e;
+}
+function isUpdateKino(e) {
+  return !!e && (e.updateKino === true || /is older than \d/.test(String(e.message || "")));
+}
+function updateKinoTextIn(lng) {
+  const need = minKino();
+  return lng === "en" ? `Epic+ TV needs Kino ${need} or newer. Open Settings \u25B8 App \u25B8 Settings for all profiles \u25B8 Updates and tap "Check for updates".` : `Para usar Epic+ TV necesitas Kino ${need} o m\xE1s reciente. Abre Ajustes \u25B8 App \u25B8 Ajustes de todos los perfiles \u25B8 Actualizaciones y toca \xABBuscar actualizaciones\xBB.`;
+}
+
+// src/relay/api.js
+var _bearer = null;
+var BEARER_KEY = "oltv:relay:bearer";
+var RELOGIN_KEY = "oltv:relay:relogin";
+var REAUTH_KEY = "oltv:relay:reauth";
+var NOT_MEMBER_KEY = "oltv:relay:notmember";
+function log3(m) {
+  try {
+    kino.log("" + m);
+  } catch (_) {
+  }
+}
+var t = (es, en) => lang() === "en" ? en : es;
+function jsonBody(body) {
+  return body === void 0 ? void 0 : { json: body };
+}
+async function rawBackend(method, path, body, bearer, timeoutMs = 2e4, attempt) {
+  const headers = { "Content-Type": "application/json", "X-Plugin-Version": PLUGIN_VERSION };
+  if (bearer) headers["Authorization"] = "Bearer " + bearer;
+  if (attempt) headers["X-Kino-Attempt"] = attempt;
+  const kv = kinoVersion();
+  if (kv) headers["X-Kino-Version"] = kv;
+  const res = await kino.fetch(serverUrl() + path, {
+    method,
+    headers,
+    body: jsonBody(body),
+    cookies: false,
+    timeoutMs
+  });
+  if (res && res.status === 426) {
+    learnMinKino(res.headers && res.headers["x-min-kino"]);
+    log3("backend: 426 update_kino on " + path + " (Kino " + (kv || "?") + ", minimum " + (res.headers && res.headers["x-min-kino"] || "?") + ")");
+    throw updateKinoError();
+  }
+  return res;
+}
+async function storedBearer() {
+  if (_bearer) return _bearer;
+  _bearer = getText(BEARER_KEY);
+  return _bearer || null;
+}
+function dropBearer() {
+  _bearer = null;
+  remove(BEARER_KEY);
+}
+function notActivatedText(lng) {
+  const es = "Abre Epic+ TV desde el men\xFA para activarlo y vuelve a intentarlo.";
+  const enText = "Open Epic+ TV from the menu to activate it, then try again.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function notActivated() {
+  return kino.error("auth_required", "Epic+ TV: not activated", { userMessage: notActivatedText() });
+}
+function tokenMissing() {
+  const e = kino.error("auth_required", "Epic+ TV: identity answered without the token");
+  try {
+    e.noToken = true;
+  } catch (_) {
+  }
+  return e;
+}
+function newAttempt() {
+  const att = Math.floor(Math.random() * 16777216).toString(16).padStart(6, "0");
+  return { att, t0: Date.now(), at: "ch", ms: {} };
+}
+function stage(a, next) {
+  const now = Date.now();
+  a.ms[a.at] = now - (a.mark || a.t0);
+  a.mark = now;
+  a.at = next;
+}
+function withAttempt(e, a) {
+  try {
+    if (e && typeof e === "object" && !e.actAtt) {
+      a.ms[a.at] = Date.now() - (a.mark || a.t0);
+      e.actAtt = a.att;
+      e.actAt = a.at;
+      e.actMs = { ...a.ms };
+      e.actTot = Date.now() - a.t0;
+    }
+  } catch (_) {
+  }
+  return e;
+}
+function attemptFacts(e) {
+  if (!e || typeof e.actAtt !== "string" || !/^[0-9a-f]{6}$/.test(e.actAtt)) return "";
+  const ms = e.actMs || {};
+  const num = (v) => Number.isFinite(v) && v >= 0;
+  let out = " at=" + (["ch", "id", "se"].includes(e.actAt) ? e.actAt : "na") + " att=" + e.actAtt;
+  for (const k of ["ch", "id", "se"]) if (num(ms[k])) out += " " + k + "=" + Math.round(ms[k]);
+  if (num(e.actTot)) out += " tot=" + Math.round(e.actTot);
+  return out;
+}
+async function mintSession(deadline) {
+  const a = newAttempt();
+  try {
+    return await mintSteps(a, deadline);
+  } catch (e) {
+    withAttempt(e, a);
+    log3("mint: FAILED" + attemptFacts(e) + " code=" + (e && e.code) + " cause=" + (e && e.actCause || "-"));
+    throw e;
+  }
+}
+var MINT_CHALLENGE_TIMEOUT_MS = 5e3;
+var MINT_SESSION_TIMEOUT_MS = 6e3;
+var MINT_MARGIN_MS = 1e3;
+function mintHop(cap, deadline) {
+  if (!deadline) return cap;
+  const left = deadline - Date.now() - MINT_MARGIN_MS;
+  if (left <= 0) throw withCause(kino.error("unavailable", "Epic+ TV: sign-in out of time"), "mint_late");
+  return Math.min(cap, left);
+}
+async function mintSteps(a, deadline) {
+  log3("mint: start att=" + a.att);
+  const ch = await rawBackend("POST", "/session/challenge", void 0, null, mintHop(MINT_CHALLENGE_TIMEOUT_MS, deadline), a.att);
+  log3("mint: challenge -> " + ch.status + " in " + (Date.now() - a.t0) + " ms");
+  if (!ch.ok) {
+    const reason = reasonOf(ch);
+    log3("mint: challenge FAIL status=" + ch.status + reason);
+    throw withCause(kino.error("unavailable", t("Epic+ TV: el servidor no respondi\xF3 (" + ch.status + ")", "Epic+ TV: the server did not answer (" + ch.status + ")")), "challenge_" + ch.status + reason);
+  }
+  const challenge = ch.json().challenge;
+  stage(a, "id");
+  let idn;
+  try {
+    idn = await kino.identity.telegram({ challenge });
+  } catch (e) {
+    log3("mint: identity FAIL code=" + (e && e.code) + " msg=" + (e && (e.message || e)));
+    throw e;
+  }
+  log3("mint: identity OK author=" + (idn && idn.author) + " token=" + !!(idn && idn.token) + " sig=" + !!(idn && idn.signature) + " dk=" + !!(idn && idn.deviceKey) + " ch=" + !!(idn && idn.codeHash));
+  if (!idn || typeof idn.token !== "string" || !idn.token) throw tokenMissing();
+  stage(a, "se");
+  log3("mint: identity took " + a.ms.id + " ms");
+  const res = await rawBackend("POST", "/session", {
+    token: idn.token,
+    challenge,
+    deviceKey: idn.deviceKey,
+    signature: idn.signature,
+    author: idn.author,
+    codeHash: idn.codeHash,
+    pluginId: PLUGIN_ID
+  }, null, mintHop(MINT_SESSION_TIMEOUT_MS, deadline), a.att);
+  log3("mint: /session -> " + res.status + " in " + (Date.now() - a.mark) + " ms");
+  if (!res.ok) {
+    const reason = reasonOf(res);
+    log3("mint: /session FAIL status=" + res.status + reason);
+    if (res.status === 403 && reason === ":not_member") {
+      markNotMember();
+      throw withCause(notMember(), "session_403:not_member");
+    }
+    const msg = res.status === 403 ? t("Epic+ TV: esta instalaci\xF3n no est\xE1 autorizada", "Epic+ TV: this install is not authorized") : t("Epic+ TV: no se pudo iniciar sesi\xF3n (" + res.status + ")", "Epic+ TV: could not sign in (" + res.status + ")");
+    throw withCause(kino.error("unavailable", msg), "session_" + res.status + reason);
+  }
+  const session = res.json().session;
+  if (!session) throw withCause(kino.error("unavailable", t("Epic+ TV: el servidor no devolvi\xF3 la sesi\xF3n", "Epic+ TV: the server returned no session")), "no_session");
+  return session;
+}
+function withCause(e, cause) {
+  try {
+    e.actCause = cause;
+  } catch (_) {
+  }
+  return e;
+}
+function reasonOf(res) {
+  try {
+    const j = res.json();
+    const d = j && typeof j.detail === "string" ? j.detail.slice(0, 40) : "";
+    return d ? ":" + d.replace(/[^A-Za-z0-9]+/g, "_") : "";
+  } catch (_) {
+    return "";
+  }
+}
+async function currentBearer() {
+  return storedBearer();
+}
+function markNotMember() {
+  setText(NOT_MEMBER_KEY, "1");
+}
+function notMemberActive() {
+  return getText(NOT_MEMBER_KEY) === "1";
+}
+function isNotMember(e) {
+  return !!e && Number(e && e.status) === 403 && (e && e.detail) === "not_member";
+}
+function notMemberText(lng) {
+  const es = "Debes estar en el grupo de Kino en Telegram. \xDAnete al grupo y vuelve a validar tu Telegram.";
+  const enText = "You must be in the Kino group on Telegram. Join the group, then re-validate your Telegram.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function notMember() {
+  const e = kino.error("unavailable", "Epic+ TV: not a Kino group member (403 not_member)", { userMessage: notMemberText() });
+  try {
+    e.status = 403;
+    e.detail = "not_member";
+  } catch (_) {
+  }
+  return e;
+}
+var _minting = null;
+function mintInFlight() {
+  return !!_minting;
+}
+async function ensureBearer({ deadline } = {}) {
+  const b = await storedBearer();
+  if (b) return b;
+  if (_minting) return _minting;
+  _minting = (async () => {
+    try {
+      const bearer = await mintSession(deadline);
+      _bearer = bearer;
+      setText(BEARER_KEY, String(bearer));
+      remove(RELOGIN_KEY);
+      remove(TRIAL_KEY);
+      remove(REAUTH_KEY);
+      remove(NOT_MEMBER_KEY);
+      return bearer;
+    } finally {
+      _minting = null;
+    }
+  })();
+  return _minting;
+}
+function sessionExpiredText(lng) {
+  const es = "La sesi\xF3n venci\xF3. Abre la pantalla de Epic+ TV para reconectarte.";
+  const enText = "The session expired. Open the Epic+ TV screen to reconnect.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function bearerRefused(b) {
+  if (getText(BEARER_KEY) === b) {
+    log3("session refused by the backend (401): forgotten; the screen signs in again on its next opening");
+    dropBearer();
+    setText(RELOGIN_KEY, "1");
+  } else if (_bearer === b) _bearer = null;
+}
+var RL_KEY = "oltv:relay:rl";
+var RL_MIN_MS = 6e4;
+var RL_MAX_MS = 10 * 6e4;
+var _rl = null;
+function familyOf(path) {
+  const m = /^\/*([^/?#]+)/.exec(String(path == null ? "" : path));
+  return m ? m[1].toLowerCase() : "";
+}
+function rlMap() {
+  if (!_rl) {
+    _rl = {};
+    const s = getJson(RL_KEY);
+    if (s && typeof s === "object" && !Array.isArray(s)) for (const k of Object.keys(s)) {
+      const v = Number(s[k]);
+      if (v > 0) _rl[k] = v;
+    }
+  }
+  return _rl;
+}
+function limitedUntil(fam, now = Date.now()) {
+  const u = Number(rlMap()[fam]) || 0;
+  return u > now && u - now <= RL_MAX_MS ? u : 0;
+}
+function retryAfterMs(res) {
+  const h = res && res.headers || {};
+  const v = Number(h["retry-after"] != null ? h["retry-after"] : h["Retry-After"]);
+  return Number.isFinite(v) && v > 0 ? v * 1e3 : 0;
+}
+function noteLimited(fam, res) {
+  const now = Date.now();
+  const m = rlMap();
+  m[fam] = Math.max(Number(m[fam]) || 0, now + Math.min(RL_MAX_MS, Math.max(RL_MIN_MS, retryAfterMs(res))));
+  for (const k of Object.keys(m)) if (!(m[k] > now)) delete m[k];
+  setJson(RL_KEY, m, { ttlMs: RL_MAX_MS });
+  log3("backend 429 on /" + fam + ": that family waits " + Math.round((m[fam] - now) / 1e3) + " s");
+}
+function rateLimitedText(lng) {
+  const es = "Demasiadas solicitudes. Prueba en un minuto.";
+  const enText = "Too many requests. Try again in a minute.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function rateLimited(fam) {
+  const e = kino.error("unavailable", "Epic+ TV: backend rate limited (429) on " + fam, { userMessage: rateLimitedText() });
+  try {
+    e.rateLimited = true;
+  } catch (_) {
+  }
+  return e;
+}
+function regionBlockedText(lng) {
+  const es = "Epic+ TV no est\xE1 disponible en tu regi\xF3n en este momento. Prueba m\xE1s tarde.";
+  const enText = "Epic+ TV is not available in your region right now. Try again later.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function regionBlocked(fam) {
+  const e = kino.error("unavailable", "Epic+ TV: backend 451 region_blocked " + fam, { userMessage: regionBlockedText() });
+  try {
+    e.status = 451;
+    e.detail = "region_blocked";
+  } catch (_) {
+  }
+  return e;
+}
+function isRateLimited(e) {
+  return !!e && (e.rateLimited === true || /rate limited \(429\)/.test(String(e.message || "")));
+}
+async function authed(method, path, body, timeoutMs, fam, deadline) {
+  const family = fam || familyOf(path);
+  try {
+    return await authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, family), fam);
+  } catch (e) {
+    if (!trialNeeded(e)) throw e;
+  }
+  await trialForRetry(family, deadline);
+  try {
+    return await authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, family), fam);
+  } catch (e) {
+    throw trialNeeded(e) ? trialError(family) : e;
+  }
+}
+function authedStep(method, path, body, timeoutMs, fam, deadline) {
+  return authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, fam || familyOf(path)), fam);
+}
+async function authedOnce(method, path, body, timeoutMs, fam) {
+  const b = await storedBearer();
+  if (!b) throw notActivated();
+  if (notMemberActive()) throw notMember();
+  const family = fam || familyOf(path);
+  if (limitedUntil(family)) throw rateLimited(family);
+  const res = await rawBackend(method, path, body, b, timeoutMs);
+  if (res.status === 401) {
+    bearerRefused(b);
+    const e = kino.error("unavailable", "Epic+ TV: session refused (401) on " + path, { userMessage: sessionExpiredText() });
+    try {
+      e.status = 401;
+    } catch (_) {
+    }
+    throw e;
+  }
+  if (res.status === 429) {
+    noteLimited(family, res);
+    throw rateLimited(family);
+  }
+  if (res.status === 451) throw regionBlocked(family);
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const j = res.json();
+      detail = j && typeof j.detail === "string" ? j.detail : "";
+    } catch (_) {
+    }
+    if (res.status === 403 && detail === "not_member") {
+      markNotMember();
+      throw notMember();
+    }
+    const e = kino.error("unavailable", "Epic+ TV: backend " + res.status + (detail ? " " + detail : "") + " " + family);
+    try {
+      e.status = Number(res.status) || 0;
+      e.detail = detail;
+    } catch (_) {
+    }
+    throw e;
+  }
+  return res.json();
+}
+function backendStatus(e) {
+  if (e && Number(e.status) > 0) return Number(e.status);
+  const m = /backend (\d{3})\b/.exec(String(e && e.message || ""));
+  return m ? Number(m[1]) : 0;
+}
+var EGRESS_STEP = "/egress/step";
+var SEARCH_STEP = "/search/step";
+var ROUTE_MISSING = "Not Found";
+var MAX_EGRESS_STEPS = 6;
+var MIN_LEFT_MS = 800;
+var BACKEND_HOP_TIMEOUT_MS = 8e3;
+var _noRoute = {};
+var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var detailOf = (e) => e && typeof e.detail === "string" ? e.detail : "";
+var routeMissing = (e) => backendStatus(e) === 404 && detailOf(e) === ROUTE_MISSING || backendStatus(e) === 405;
+var staleStep = (e) => backendStatus(e) === 400 && (detailOf(e) === "bad_step" || detailOf(e) === "step_mismatch");
+var resultsOf = (r) => r && isObj(r.results) ? r.results : null;
+function timeoutBefore(deadline, max2, family) {
+  if (!deadline) return max2;
+  const left = deadline - Date.now();
+  if (left < MIN_LEFT_MS) throw kino.error("unavailable", "Epic+ TV: " + family + " flow out of time");
+  return max2 ? Math.min(max2, left) : left;
+}
+function timeoutIn(o, max2) {
+  return timeoutBefore(o.deadline, max2, o.family);
+}
+async function postStep(body, o) {
+  const path = o.stepPath === EGRESS_STEP && _noRoute.egressStep ? SEARCH_STEP : o.stepPath;
+  const post = o.post === authed ? authedStep : o.post;
+  try {
+    return await post("POST", path, body, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
+  } catch (e) {
+    if (path !== EGRESS_STEP || !routeMissing(e)) throw e;
+    _noRoute.egressStep = true;
+    log3("egress: the backend has no /egress/step: steps go to /search/step");
+    return post("POST", SEARCH_STEP, body, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
+  }
+}
+async function runEgress(first, o) {
+  let r = first;
+  let n = 0;
+  while (r && (r.egress || Array.isArray(r.tickets))) {
+    if (n++ >= (o.maxSteps || MAX_EGRESS_STEPS)) throw kino.error("unavailable", "Epic+ TV: too many egress steps (" + o.family + ")");
+    const refused = o.refuses ? o.refuses(r) : "";
+    if (refused) throw refusedStep(o.family, refused);
+    r = r.egress ? await postStep({ step: r.step, response: await askPortal(r.egress, o) }, o) : await postStep({ step: r.step, answers: await answerTickets(r.tickets, r.parallel === true, o) }, o);
+  }
+  return r;
+}
+function refusedStep(family, what) {
+  const e = kino.error("unavailable", "Epic+ TV: " + family + " never sends " + what);
+  try {
+    e.refused = what;
+  } catch (_) {
+  }
+  return e;
+}
+async function askPortal(tk, o) {
+  const resp = await kino.fetch(tk.url, {
+    method: tk.method || "POST",
+    headers: tk.headers || {},
+    body: tk.body,
+    // opaque ciphertext (string)
+    cookies: false,
+    timeoutMs: timeoutIn(o, o.portalTimeoutMs)
+  });
+  return resp.text();
+}
+async function answerTickets(tickets, parallel, o) {
+  if (!tickets.length || tickets.some((tk) => !isObj(tk) || !tk.id || !tk.url)) {
+    throw kino.error("unavailable", "Epic+ TV: malformed batch step (" + o.family + ")");
+  }
+  const texts = [];
+  if (parallel) texts.push(...await Promise.all(tickets.map((tk) => askPortal(tk, o))));
+  else for (const tk of tickets) texts.push(await askPortal(tk, o));
+  const answers = {};
+  tickets.forEach((tk, i) => {
+    answers[tk.id] = { response: texts[i] };
+  });
+  return answers;
+}
+async function egressFlow(o) {
+  if (o.getPath && _noRoute[o.family]) return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r;
+    try {
+      r = await o.post("POST", o.start, void 0, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
+    } catch (e) {
+      if (o.getPath && routeMissing(e)) {
+        _noRoute[o.family] = true;
+        log3(o.family + ": the backend has no " + o.family + " egress: GET path");
+        return null;
+      }
+      if (o.getPath && backendStatus(e) === 404 && !detailOf(e)) {
+        log3(o.family + ": 404 with no detail on the egress start: GET path this once");
+        return null;
+      }
+      throw e;
+    }
+    try {
+      r = await runEgress(r, o);
+    } catch (e) {
+      if (attempt === 0 && staleStep(e)) {
+        log3(o.family + ": step refused (" + detailOf(e) + "): starting over");
+        continue;
+      }
+      if (o.post === authed && trialNeeded(e)) {
+        if (attempt > 0) throw trialError(o.family);
+        await trialForRetry(o.family, o.deadline);
+        log3(o.family + ": the trial was renewed mid-flow: starting over");
+        continue;
+      }
+      throw e;
+    }
+    const out = o.done(r);
+    if (out != null) return out;
+    throw kino.error("unavailable", "Epic+ TV: " + o.family + " answer without results");
+  }
+  throw kino.error("unavailable", "Epic+ TV: " + o.family + " step refused twice");
+}
+var SLB_MAX_AHEAD_MS = 6 * 60 * 6e4;
+var TRIAL_KEY = "oltv:relay:trial";
+var TRIAL_FLIGHT = "xuper:trial";
+var TRIAL_BUDGET_MS = 1e4;
+var TRIAL_CALL_BUDGET_MS = 16e3;
+var TRIAL_PORTAL_TIMEOUT_MS = 6e3;
+var TRIAL_OPEN_EVERY_MS = 6 * 60 * 6e4;
+var TRIAL_MAX_AHEAD_MS = 30 * 24 * 60 * 6e4;
+function trialFailedText(lng) {
+  const es = "No se pudo preparar tu sesi\xF3n de Epic+ TV. Int\xE9ntalo de nuevo en un momento.";
+  const enText = "Could not prepare your Epic+ TV session. Try again in a moment.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+var trialNeeded = (e) => backendStatus(e) === 409 && detailOf(e) === "trial_needed";
+function trialStamp() {
+  const s = getJson(TRIAL_KEY);
+  return isObj(s) ? s : {};
+}
+function epochMs(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.floor(n < 1e12 ? n * 1e3 : n);
+}
+async function trialFlow(cap) {
+  const deadline = Math.min(Date.now() + TRIAL_BUDGET_MS, callStartedAt() + TRIAL_CALL_BUDGET_MS, cap || Infinity);
+  const res = await egressFlow({
+    start: "/trial/egress",
+    family: "trial",
+    stepPath: EGRESS_STEP,
+    portalTimeoutMs: TRIAL_PORTAL_TIMEOUT_MS,
+    post: authedOnce,
+    getPath: true,
+    deadline,
+    done: resultsOf
+  });
+  if (res == null) return false;
+  if (res.ready !== true) throw kino.error("unavailable", "Epic+ TV: trial answer not ready");
+  const expiresAt = epochMs(res.expiresAt);
+  setJson(TRIAL_KEY, { ...trialStamp(), expiresAt });
+  log3("trial: ready" + (expiresAt ? ", " + Math.round((expiresAt - Date.now()) / 6e4) + " min left" : ""));
+  return true;
+}
+async function trialForRetry(fam, deadline) {
+  log3("backend 409 trial_needed on /" + fam + ": preparing the trial session");
+  if (!inFlight(TRIAL_FLIGHT)) setJson(TRIAL_KEY, { ...trialStamp(), expiresAt: 0 });
+  let ok = false;
+  try {
+    ok = await once(TRIAL_FLIGHT, () => trialFlow(deadline));
+  } catch (e) {
+    if (isRateLimited(e) || backendStatus(e) === 401 || backendStatus(e) === 451) throw e;
+    log3("trial: failed (" + (e && (e.code || e.message) || e) + ")");
+  }
+  if (!ok) throw trialError(fam);
+}
+function trialError(fam) {
+  const e = kino.error("unavailable", "Epic+ TV: backend 409 trial_needed " + fam + " (trial not ready)", { userMessage: trialFailedText() });
+  try {
+    e.status = 409;
+    e.detail = "trial_needed";
+  } catch (_) {
+  }
+  return e;
+}
+var CONTRIB_TRIAL_START = "/trial/egress?contrib=1";
+var CONTRIB_FAMILY = "contrib";
+async function contribTrial(deadline) {
+  if (!await storedBearer()) return { ok: false, status: "nobearer" };
+  if (_noRoute[CONTRIB_FAMILY]) return { ok: false, status: "noroute" };
+  try {
+    const r = await egressFlow({
+      start: CONTRIB_TRIAL_START,
+      family: CONTRIB_FAMILY,
+      stepPath: EGRESS_STEP,
+      portalTimeoutMs: TRIAL_PORTAL_TIMEOUT_MS,
+      backendTimeoutMs: BACKEND_HOP_TIMEOUT_MS,
+      post: authedOnce,
+      deadline,
+      done: resultsOf
+    });
+    return { ok: true, contributed: r.contributed === true, reason: typeof r.reason === "string" ? r.reason : "" };
+  } catch (e) {
+    if (routeMissing(e)) {
+      _noRoute[CONTRIB_FAMILY] = true;
+      return { ok: false, status: "noroute" };
+    }
+    const st = backendStatus(e);
+    if (st === 409 && detailOf(e) === "contrib_not_needed") return { ok: false, status: "blocked" };
+    if (isRateLimited(e)) return { ok: false, status: 429 };
+    return { ok: false, status: st || "error" };
+  }
+}
+
+// src/relay/mint.js
+var FAIL_KEY = "oltv:relay:mintFail";
+var BACKOFF_MIN_MS = 3e4;
+var BACKOFF_MAX_MS = 10 * 6e4;
+var MIN_LEFT_MS2 = 4e3;
+function blockOf(e) {
+  if (isNotMember(e)) return "not_member";
+  if (isUpdateKino(e)) return "update_kino";
+  if (e && e.code === "not_available") return "not_available";
+  return "unavailable";
+}
+async function mintOnOpen({ force = false, now = Date.now(), deadline } = {}) {
+  if (mintInFlight()) await ensureBearer().catch(() => null);
+  if (await currentBearer()) return { status: "ok" };
+  const f = getJson(FAIL_KEY);
+  if (!force && f && f.at > 0 && now - f.at >= 0 && now - f.at < Math.min(BACKOFF_MAX_MS, BACKOFF_MIN_MS * 2 ** Math.max(0, (f.n || 1) - 1))) {
+    return { status: "skip", block: f.block };
+  }
+  if (deadline && deadline - Date.now() < MIN_LEFT_MS2) return { status: "skip", block: f && f.block || "unavailable" };
+  const n = (f && f.n || 0) + 1;
+  setJson(FAIL_KEY, { at: now, n, block: "unavailable" });
+  try {
+    await ensureBearer({ deadline });
+    remove(FAIL_KEY);
+    return { status: "ok" };
+  } catch (e) {
+    const block = blockOf(e);
+    setJson(FAIL_KEY, { at: now, n, block });
+    return { status: "failed", block };
+  }
+}
+
+// src/relay/contrib.js
+var CONTRIB_INTERVAL_MS = 3 * 36e5;
+var TOTAL_MS = 25e3;
+var HOME_CONTRIB_END_MS = 15e3;
+var CONTRIB_WINDOW_MS = 8e3;
+var CONTRIBUTE_SETTING = "contributeSeeds";
+var str = (v) => typeof v === "string" ? v : v === null || v === void 0 ? "" : String(v);
+var WORD = /^[A-Za-z0-9_-]{1,24}$/;
+function trace(event, fields) {
+  const parts = ["seed_contrib", event];
+  for (const [k, v] of Object.entries(fields || {})) {
+    if (v === void 0 || v === null) continue;
+    const s = typeof v === "boolean" ? v ? "1" : "0" : str(v);
+    parts.push(k + "=" + (WORD.test(s) ? s : "?"));
+  }
+  try {
+    kino.log(parts.join(" "));
+  } catch (_) {
+  }
+}
+var enabled = () => {
+  try {
+    return kino.config.get(CONTRIBUTE_SETTING) !== false;
+  } catch (_) {
+    return true;
+  }
+};
+var running = false;
+var TRIAL_AT_KEY = "oltv:relay:contribTrialAt";
+var TRIAL_OFF_KEY = "oltv:relay:contribTrialOff";
+var TRIAL_BLOCKED_MS = 7 * 24 * 36e5;
+var TRIAL_MIN_WINDOW_MS = 6e3;
+var readStamp = (key) => {
+  const v = Number(getText(key));
+  return Number.isFinite(v) && v > 0 ? v : null;
+};
+var trialDue = (now) => {
+  const last = readStamp(TRIAL_AT_KEY);
+  if (last !== null && now - last >= 0 && now - last < CONTRIB_INTERVAL_MS) return false;
+  const off = readStamp(TRIAL_OFF_KEY);
+  return !(off !== null && now < off && off - now <= TRIAL_BLOCKED_MS);
+};
+async function maybeContributeTrial({ deadline = Infinity } = {}) {
+  if (running) return false;
+  running = true;
+  try {
+    if (!enabled()) {
+      trace("trial_skip", { why: "off" });
+      return false;
+    }
+    const now = Date.now();
+    if (!trialDue(now)) {
+      trace("trial_skip", { why: "rate" });
+      return false;
+    }
+    const end = Math.min(now + TOTAL_MS, Number.isFinite(deadline) ? deadline : Infinity);
+    if (end - now < TRIAL_MIN_WINDOW_MS) {
+      trace("trial_skip", { why: "time" });
+      return false;
+    }
+    setText(TRIAL_AT_KEY, String(now));
+    const r = await contribTrial(end);
+    if (!r.ok) {
+      if (r.status === "blocked") setText(TRIAL_OFF_KEY, String(now + TRIAL_BLOCKED_MS));
+      trace("trial_send", { ok: false, code: r.status });
+      return false;
+    }
+    trace("trial_done", { ok: r.contributed ? 1 : 0, why: r.reason || void 0 });
+    return r.contributed;
+  } catch (_) {
+    return false;
+  } finally {
+    running = false;
+  }
+}
+async function afterHome(homeStartedAt) {
+  const deadline = Math.min(Date.now() + CONTRIB_WINDOW_MS, homeStartedAt + HOME_CONTRIB_END_MS);
+  return await maybeContributeTrial({ deadline }) || null;
+}
+
+// src/oleada/badges.js
+var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/media/team/badge/q0o5001599679795.png", "ac milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png", "afc bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/gh5hc31761433174.png", "aj auxerre": "https://r2.thesportsdb.com/images/media/team/badge/lzdtbf1658753355.png", "as monaco": "https://r2.thesportsdb.com/images/media/team/badge/fl2ti01649168915.png", "as roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "alajuelense": "https://r2.thesportsdb.com/images/media/team/badge/zi9ft21707630526.png", "alianza lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "angers": "https://r2.thesportsdb.com/images/media/team/badge/ix6q4w1678808069.png", "arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "fc cologne": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png", "fc motagua": "https://r2.thesportsdb.com/images/media/team/badge/zi6mw31581857175.png", "fiorentina": "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png", "france u17": "https://r2.thesportsdb.com/images/media/team/badge/fa4m5u1788198919.png", "frosinone": "https://r2.thesportsdb.com/images/media/team/badge/a7xa151603170120.png", "fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "guadalajara": "https://r2.thesportsdb.com/images/media/team/badge/qt2hk81757606691.png", "hamburg sv": "https://r2.thesportsdb.com/images/media/team/badge/tvtppt1473453296.png", "independiente santa fe": "https://r2.thesportsdb.com/images/media/team/badge/16vs771629122765.png", "internazionale": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "paris fc": "https://r2.thesportsdb.com/images/media/team/badge/yuvtsy1447594254.png", "parma": "https://r2.thesportsdb.com/images/media/team/badge/6yiaxs1627406063.png", "rb leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "real espa\xF1a": "https://r2.thesportsdb.com/images/media/team/badge/i28zh01589120247.png", "sc freiburg": "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png", "saprissa": "https://r2.thesportsdb.com/images/media/team/badge/tvj33z1707630611.png", "sassuolo": "https://r2.thesportsdb.com/images/media/team/badge/xystvp1448806138.png", "schalke 04": "https://r2.thesportsdb.com/images/media/team/badge/hnci291621593978.png", "senegal u17": "https://r2.thesportsdb.com/images/media/team/badge/wg09dx1731000589.png", "aston villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "atl\xE9tico bucaramanga": "https://r2.thesportsdb.com/images/media/team/badge/rtjs411576157184.png", "bayer leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "bayern munich": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "bologna": "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png", "borussia dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "borussia m\xF6nchengladbach": "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png", "brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "brest": "https://r2.thesportsdb.com/images/media/team/badge/z69be41598797026.png", "brighton & hove albion": "https://r2.thesportsdb.com/images/media/team/badge/zn0x7h1605371909.png", "como": "https://r2.thesportsdb.com/images/media/team/badge/02x81t1627405841.png", "coventry city": "https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png", "cruz azul": "https://r2.thesportsdb.com/images/media/team/badge/wcd2yi1781543370.png", "crystal palace": "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png", "eintracht frankfurt": "https://r2.thesportsdb.com/images/media/team/badge/rurwpy1473453269.png", "everton": "https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png", "fc augsburg": "https://r2.thesportsdb.com/images/media/team/badge/xqyyvq1473453233.png", "ipswich town": "https://r2.thesportsdb.com/images/media/team/badge/mdj1ey1634670785.png", "italy u17": "https://r2.thesportsdb.com/images/media/team/badge/o7tny81731992143.png", "jamaica": "https://r2.thesportsdb.com/images/media/team/badge/v6mk4r1594321722.png", "lens": "https://r2.thesportsdb.com/images/media/team/badge/3pxoum1598797195.png", "lille": "https://r2.thesportsdb.com/images/media/team/badge/txcsg21741597962.png", "liverpool": "https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png", "lorient": "https://r2.thesportsdb.com/images/media/team/badge/sxsttw1473504748.png", "lyon": "https://r2.thesportsdb.com/images/media/team/badge/blk9771656932845.png", "mainz": "https://r2.thesportsdb.com/images/media/team/badge/fhm9v51552134916.png", "mamelodi sundowns": "https://r2.thesportsdb.com/images/media/team/badge/u3md311784744590.png", "manchester city": "https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png", "manchester united": "https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png", "marseille": "https://r2.thesportsdb.com/images/media/team/badge/c6bazh1779212287.png", "napoli": "https://r2.thesportsdb.com/images/media/team/badge/l8qyxv1742982541.png", "sporting san jos\xE9": "https://r2.thesportsdb.com/images/media/team/badge/7wzxlo1606770023.png", "stade rennais": "https://r2.thesportsdb.com/images/media/team/badge/ypturx1473504818.png", "strasbourg": "https://r2.thesportsdb.com/images/media/team/badge/b8k77w1766625501.png", "sunderland": "https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png", "tsg hoffenheim": "https://r2.thesportsdb.com/images/media/team/badge/9hwvb21621593919.png", "torino": "https://r2.thesportsdb.com/images/media/team/badge/xxprty1448806802.png", "toulouse": "https://r2.thesportsdb.com/images/media/team/badge/17eqox1688449282.png", "troyes": "https://r2.thesportsdb.com/images/media/team/badge/sl5kzg1766617559.png", "udinese": "https://r2.thesportsdb.com/images/media/team/badge/vwvstr1448806811.png", "united states": "https://r2.thesportsdb.com/images/media/team/badge/86mluc1731001482.png" };
+
+// src/oleada/teamLogos.js
+var KEY2 = "oltv:badges";
+function store2() {
+  const s = globalThis.kino && globalThis.kino.storage;
+  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
+}
+function loadCache() {
+  try {
+    const o = JSON.parse(store2()?.get(KEY2) || "{}");
+    return o && typeof o === "object" ? o : {};
+  } catch (_) {
+    return {};
+  }
+}
+function badgesFor(names) {
+  const out = {};
+  try {
+    const cached = loadCache();
+    for (const n of new Set((names || []).filter((x) => typeof x === "string" && x.trim()))) {
+      const norm = n.trim().toLowerCase();
+      out[n] = typeof badges_default[norm] === "string" && badges_default[norm] ? badges_default[norm] : typeof cached[norm] === "string" ? cached[norm] : "";
+    }
+  } catch (_) {
+  }
+  return out;
+}
+
 // src/oleada/live.js
 var SPORTS = [["78832", "Deportes"], ["79085", "NFL PASS"], ["78903", "NBA PASS"], ["79093", "MLB PASS"], ["79084", "Eventos PPV"]];
 var PAGE_SIZE = 50;
 var MAX_PAGES = 6;
 var TTL = 6e5;
 var ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
-var str = (x) => x == null ? "" : String(x);
+var str2 = (x) => x == null ? "" : String(x);
 var https = (u) => typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "";
-var fold = (s) => str(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+var fold = (s) => str2(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
 function posterFrom(list) {
   const arr2 = Array.isArray(list) ? list : [];
   const hit = arr2.find((p) => p && p.fileType === "2") || arr2.find((p) => p && p.fileType === "icon") || arr2[0];
@@ -4063,12 +4903,12 @@ function channelPage(columnId, page = 1) {
       throw e;
     }
     const list = Array.isArray(data.channelList) ? data.channelList : [];
-    const items = list.map((c) => ({ id: str(c && c.channelCode), title: str(c && c.name), logo: posterFrom(c && c.posterList) })).filter((c) => ID_RE.test(c.id) && c.title);
+    const items = list.map((c) => ({ id: str2(c && c.channelCode), title: str2(c && c.name), logo: posterFrom(c && c.posterList) })).filter((c) => ID_RE.test(c.id) && c.title);
     return { items, more: list.length >= PAGE_SIZE };
   });
 }
 var LEAGUES = { nba: "Baloncesto", wnba: "Baloncesto", "mens-college-basketball": "Baloncesto", nfl: "F\xFAtbol americano", "college-football": "F\xFAtbol americano", mlb: "B\xE9isbol", nhl: "Hockey" };
-var sportOf = (url) => LEAGUES[(/espn\.com\/([a-z-]+)\//.exec(str(url)) || [])[1]] || "F\xFAtbol";
+var sportOf = (url) => LEAGUES[(/espn\.com\/([a-z-]+)\//.exec(str2(url)) || [])[1]] || "F\xFAtbol";
 var index = null;
 async function searchChannels(query) {
   const q = fold(query).trim();
@@ -4096,18 +4936,18 @@ async function searchChannels(query) {
 }
 function readGame(g, badges = {}) {
   const a = g && g.team_a || {}, b = g && g.team_b || {};
-  const l = str(a.teamName) || str(g && g.gameName), v = str(b.teamName);
-  const id = str(g && g.gameId);
+  const l = str2(a.teamName) || str2(g && g.gameName), v = str2(b.teamName);
+  const id = str2(g && g.gameId);
   if (!id || !l) return null;
-  const t = Date.parse(str(g.gameTime).replace(" ", "T") + "Z") || void 0;
+  const t2 = Date.parse(str2(g.gameTime).replace(" ", "T") + "Z") || void 0;
   const live = g.gameState === "in", over = g.gameState === "post";
-  const score = (live || over) && /^\s*(\d+)\s*-\s*(\d+)/.exec(str(g.score));
-  const ch = (Array.isArray(g.channelInfoList) ? g.channelInfoList : []).map((c) => [str(c && c.channelCode), str(c && c.channelName) || str(c && c.channelCode), ""]).filter((c) => ID_RE.test(c[0]));
+  const score = (live || over) && /^\s*(\d+)\s*-\s*(\d+)/.exec(str2(g.score));
+  const ch = (Array.isArray(g.channelInfoList) ? g.channelInfoList : []).map((c) => [str2(c && c.channelCode), str2(c && c.channelName) || str2(c && c.channelCode), ""]).filter((c) => ID_RE.test(c[0]));
   return {
     id,
     dep: sportOf(g.gameUrl),
-    liga: str(g.matchName) || void 0,
-    t,
+    liga: str2(g.matchName) || void 0,
+    t: t2,
     l,
     v: v || void 0,
     ll: https(badges[l] || a.teamLogo) || void 0,
@@ -4133,8 +4973,8 @@ function games() {
 }
 var liveNow = async () => liveOf(await games());
 var liveOf = (events) => [...new Map(events.filter((e) => e.live && e.ch.length).map((e) => [e.ch[0][0], { id: e.ch[0][0], title: (e.v ? `${e.l} vs ${e.v}` : e.l) + (e.sl !== void 0 ? ` (${e.sl}-${e.sv})` : ""), logo: e.ll || e.vl || "" }]).reverse()).values()].reverse();
-function parseQuery(str3) {
-  let s = String(str3 == null ? "" : str3);
+function parseQuery(str4) {
+  let s = String(str4 == null ? "" : str4);
   const q = s.indexOf("?");
   if (q >= 0) s = s.slice(q + 1);
   const out = {};
@@ -4213,21 +5053,21 @@ function safeDecode(s) {
 
 // src/oleada/football.js
 var arr = (x) => Array.isArray(x) ? x : [];
-var str2 = (x) => x == null ? "" : String(x);
-var team = (t) => ({ name: str2(t && t.teamName), alias: str2(t && t.teamAlias), logo: https(str2(t && t.teamLogo)) });
+var str3 = (x) => x == null ? "" : String(x);
+var team = (t2) => ({ name: str3(t2 && t2.teamName), alias: str3(t2 && t2.teamAlias), logo: https(str3(t2 && t2.teamLogo)) });
 var get = (sess, path, fetchImpl) => callGet(sess, path, { fetchImpl }).then((r) => r && r.data || {});
 function parseMatch(list, channelCode) {
   const all = arr(list).filter((x) => x && arr(x.channelInfoList).some((c) => c && c.channelCode === channelCode));
   const g = all.find((x) => x.gameState === "in") || all.find((x) => x.gameState === "pre") || all[0];
   if (!g) return null;
   return {
-    gameId: str2(g.gameId),
+    gameId: str3(g.gameId),
     teamA: team(g.team_a),
     teamB: team(g.team_b),
-    league: str2(g.matchName),
-    score: str2(g.score),
-    state: str2(g.gameState),
-    logo: https(str2(g.matchLogo))
+    league: str3(g.matchName),
+    score: str3(g.score),
+    state: str3(g.gameState),
+    logo: https(str3(g.matchLogo))
   };
 }
 function matchByChannelCode(channelCode, { fetchImpl } = {}) {
@@ -4237,29 +5077,29 @@ function matchByChannelCode(channelCode, { fetchImpl } = {}) {
   }, { fetchImpl });
 }
 var KINDS = { 1: "goal", 2: "yellow", 3: "red", 4: "sub" };
-var minOf = (t) => {
-  const m = /(\d+)(?:'?\s*\+\s*(\d+))?/.exec(str2(t));
+var minOf = (t2) => {
+  const m = /(\d+)(?:'?\s*\+\s*(\d+))?/.exec(str3(t2));
   return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 100 : 0) : 0;
 };
 function parseTimeline(data) {
   const out = [];
   for (const side2 of ["a", "b"]) {
     for (const e of arr(data && data["team_" + side2] && data["team_" + side2].teamEvent)) {
-      const name = str2(e && e.eventName).trim();
+      const name = str3(e && e.eventName).trim();
       if (!name) continue;
       const n = name.toLowerCase();
-      const kind = KINDS[str2(e.eventType)] || (/yellow/.test(n) ? "yellow" : /red card/.test(n) ? "red" : /substitution/.test(n) ? "sub" : /goal/.test(n) ? "goal" : "other");
+      const kind = KINDS[str3(e.eventType)] || (/yellow/.test(n) ? "yellow" : /red card/.test(n) ? "red" : /substitution/.test(n) ? "sub" : /goal/.test(n) ? "goal" : "other");
       const text = name.replace(/\s+Own Goal\b.*$/i, " (autogol)").replace(/\s+Penalty - Scored$/i, " (penal)").replace(/\s+(Goal( - .*)?|Yellow Card|Red Card|Substituti\w*)$/i, "");
-      out.push({ min: minOf(e.eventTime), time: str2(e.eventTime), team: side2, kind, text });
+      out.push({ min: minOf(e.eventTime), time: str3(e.eventTime), team: side2, kind, text });
     }
   }
   return out.sort((x, y) => x.min - y.min);
 }
-var player = (p) => ({ name: str2(p && p.name), number: str2(p && p.number) });
-var side = (t) => ({
-  squad: str2(t && t.squad),
-  goalkeeper: t && t.goalkeeper && t.goalkeeper.name ? player(t.goalkeeper) : null,
-  players: arr(t && t.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
+var player = (p) => ({ name: str3(p && p.name), number: str3(p && p.number) });
+var side = (t2) => ({
+  squad: str3(t2 && t2.squad),
+  goalkeeper: t2 && t2.goalkeeper && t2.goalkeeper.name ? player(t2.goalkeeper) : null,
+  players: arr(t2 && t2.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
 });
 var parseLineUps = (data) => ({ a: side(data && data.team_a), b: side(data && data.team_b) });
 var timeline = (gameId, { fetchImpl } = {}) => withAuth(async (sess) => parseTimeline(await get(sess, "epg/v2/getTeamEvent?gameId=" + encodeURIComponent(gameId), fetchImpl)), { fetchImpl });
@@ -4272,7 +5112,7 @@ var TABS2 = [
 ];
 var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
 var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING", "muted"], post: ["FINALIZADO", "FULL TIME", "muted"] };
-var tname = (t) => t.name || t.alias || "?";
+var tname = (t2) => t2.name || t2.alias || "?";
 var T = (text, textEn, extra) => ({ type: "Text", text, ...textEn != null ? { textEn } : {}, ...extra });
 var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
 function headerNode(m, bg = {}) {
@@ -4335,7 +5175,7 @@ async function livePanel(channelCode, title, tabWanted, features) {
     bg = badgesFor([m.teamA.name, m.teamB.name]);
   } catch (_) {
   }
-  const tab = TABS2.some((t) => t.id === tabWanted) ? tabWanted : "crono";
+  const tab = TABS2.some((t2) => t2.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
     if (tab === "form") body = lineupNodes(m, await lineUps(m.gameId));
@@ -4428,11 +5268,11 @@ function sign_o3(token, ms, o3) {
   for (let i = 0; i < 64; i++) {
     G.push(i < 16 ? o3.round1[i] : i < 32 ? (5 * i + 1) % 16 : i < 48 ? (3 * i + 5) % 16 : 7 * i % 16);
   }
-  const str3 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
-  const length = str3.length + SALT.length;
+  const str4 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
+  const length = str4.length + SALT.length;
   const padded = new Uint8Array(Math.ceil((length + 9) / 64) * 64);
-  for (let i = 0; i < str3.length; i++) padded[i] = str3.charCodeAt(i) & 255;
-  padded.set(SALT, str3.length);
+  for (let i = 0; i < str4.length; i++) padded[i] = str4.charCodeAt(i) & 255;
+  padded.set(SALT, str4.length);
   padded[length] = 128;
   const dv = new DataView(padded.buffer);
   dv.setUint32(padded.length - 8, length * 8 >>> 0, true);
@@ -4479,7 +5319,7 @@ function sign({ context }) {
 }
 
 // src/plugin.js
-var log2 = (...a) => {
+var log4 = (...a) => {
   try {
     kino.log(...a);
   } catch {
@@ -4490,12 +5330,16 @@ var channelItem = (c, categoryId) => ({ id: c.id, title: c.title, ref: liveRef(c
 var needOpen = () => kino.error("auth_required", "Abre Epic+ TV una vez para activarlo");
 var NOW = { id: "epg-now", title: "\u26BD En vivo ahora", titleEn: "\u26BD Live now" };
 var nowOrNone = () => liveNow().catch((e) => {
-  log2("epg fall\xF3", e && e.message);
+  log4("epg fall\xF3", e && e.message);
   return [];
 });
 async function home() {
+  beginCall();
   if (!hasConsts()) return [];
+  const startedAt2 = Date.now();
   const live = await nowOrNone();
+  afterHome(startedAt2).catch(() => {
+  });
   return live.length ? [{ ...NOW, items: live.slice(0, 15).map((c) => ({ id: c.id, ref: liveRef(c.id), title: c.title, kind: "live", ...c.logo ? { poster: c.logo } : {} })) }] : [];
 }
 async function panel(ctx = {}) {
@@ -4507,7 +5351,7 @@ async function resolve2(ref) {
   try {
     return await resolve(ref);
   } catch (e) {
-    log2("resolve fall\xF3", e && e.message);
+    log4("resolve fall\xF3", e && e.message);
     throw kino.error("unavailable", String(e && e.message || e));
   }
 }
@@ -4533,7 +5377,7 @@ async function eventsPatch(state) {
   try {
     return { events: await games(), evFailed: null };
   } catch (e) {
-    log2("epg fall\xF3", e && e.message);
+    log4("epg fall\xF3", e && e.message);
     return { events: state.events || [], evFailed: true };
   }
 }
@@ -4554,13 +5398,48 @@ async function channelsPatch(want = {}) {
       ch: { cat, q, page, more: shown.more, items: shown.items.map(slim) }
     };
   } catch (e) {
-    log2("canales fallaron", e && e.message);
+    log4("canales fallaron", e && e.message);
     return { chFailed: true };
   }
 }
-async function activate2(state) {
-  const r = await refreshConsts();
-  return r.ok ? { blocked: null, ...await eventsPatch(state) } : { blocked: r.code };
+var OPEN_MINT_MS = 8e3;
+var RELOAD_LATE_MS = 9e3;
+var seedsOn = () => {
+  try {
+    return kino.config.get("contributeSeeds") !== false;
+  } catch {
+    return true;
+  }
+};
+var rawConsts = () => {
+  try {
+    return JSON.stringify(kino.storage.get("oltv:consts"));
+  } catch {
+    return null;
+  }
+};
+async function activate2(state, retry = false) {
+  const t0 = Date.now();
+  const minting = seedsOn() ? mintOnOpen({ force: retry, deadline: t0 + OPEN_MINT_MS }).catch(() => null) : null;
+  const finish = async (out2) => {
+    await minting;
+    return out2;
+  };
+  const before = rawConsts(), skipVault = !retry && constsFresh();
+  if (!skipVault) {
+    const r = await refreshConsts();
+    if (!r.ok) return finish({ blocked: r.code });
+    if (rawConsts() !== before) resetSession();
+  }
+  let out = await eventsPatch(state);
+  if (out.evFailed && skipVault && Date.now() - t0 <= RELOAD_LATE_MS) {
+    await refreshConsts();
+    if (rawConsts() !== before) {
+      resetSession();
+      out = await eventsPatch(state);
+    }
+  }
+  return finish({ blocked: null, ...out });
 }
 function infoSheet(id, state) {
   const e = (state.events || []).find((x) => x.id === id);
@@ -4579,6 +5458,7 @@ async function screen(c) {
   return mainView(c && typeof c === "object" ? c : {});
 }
 async function screenEvent(ev) {
+  beginCall();
   const e = ev && typeof ev === "object" ? ev : {};
   const state = e.state || {};
   const raw = e.value != null ? e.value : e.arg;
@@ -4588,7 +5468,7 @@ async function screenEvent(ev) {
     case "open":
       return { state: await activate2(state) };
     case "retry": {
-      const a = await activate2(state);
+      const a = await activate2(state, true);
       return { state: a.blocked ? a : { ...a, ...await channelsPatch(ch) } };
     }
     case "tick":

@@ -1,7 +1,7 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -30,7 +30,10 @@
     "koexy.78j1e2zk.com",
     "www.thesportsdb.com",
     "r2.thesportsdb.com",
-    "*.githubusercontent.com"
+    "*.githubusercontent.com",
+    "jcnmb.xvleszotu.com",
+    "cnjvn.rtqoswgaf.com",
+    "x.xkplugins.site"
   ],
   "streamHosts": "any",
   "liveStreamHosts": "any",
@@ -57,11 +60,22 @@
   },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "119264a8d775a0b0ad663ac1cfab313de8bc730f77e50e326cb2354f702af5158f9cb77890801f010c0d86eccf63d17dfd29e387171319685fa66d21996a810e"
+    "value": "44a91cc380f4cf24419991dcd30961a39ad680ef941e21c174a04864910ee57b05591a5a74442845e738945c5bb6cf17461332499bb9fddc8ff1e056a1b66109"
   },
   "panel": {
     "label": "Partido",
     "labelEn": "Match",
     "icon": "sports"
-  }
+  },
+  "settings": [
+    {
+      "key": "contributeSeeds",
+      "label": "Aportar una sesión anónima",
+      "labelEn": "Share an anonymous session",
+      "type": "toggle",
+      "default": true,
+      "hint": "Crea cada pocas horas una prueba anónima para otras regiones. No usa tu cuenta.",
+      "hintEn": "Every few hours, creates an anonymous trial for other regions. Not your account."
+    }
+  ]
 }

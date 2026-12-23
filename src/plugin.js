@@ -1,7 +1,11 @@
 // @ts-check
 // Epic+ TV: canales deportivos y partidos en vivo. Motor de Oleada (src/oleada), pantalla propia (src/ui.js).
 import { mainView, tw, label, small, when, teams, liveBadge, playChannel } from "./ui.js";
-import { refreshConsts, hasConsts } from "./oleada/consts.js";
+import { refreshConsts, hasConsts, constsFresh } from "./oleada/consts.js";
+import { resetSession } from "./oleada/auth.js";
+import { beginCall } from "./relay/flight.js";
+import { mintOnOpen } from "./relay/mint.js";
+import { afterHome } from "./relay/contrib.js";
 import { liveRef, decodeRef } from "./oleada/refs.js";
 import { livePanel } from "./panel.js";
 import { SPORTS, channelPage, searchChannels, games, liveNow, resolve as resolveLive } from "./oleada/live.js";
@@ -19,8 +23,11 @@ const nowOrNone = () => liveNow().catch((e) => { log("epg falló", e && e.messag
 
 /** Fila "En vivo ahora" en el Inicio de Kino, solo con partidos en juego. */
 export async function home() {
+  beginCall();
   if (!hasConsts()) return [];
+  const startedAt = Date.now();
   const live = await nowOrNone();
+  afterHome(startedAt).catch(() => {}); // la semilla (ajuste contributeSeeds): cada 3 h como mucho, sin atrasar la fila
   return live.length ? [{ ...NOW, items: live.slice(0, 15).map((c) => ({ id: c.id, ref: liveRef(c.id), title: c.title, kind: "live", ...(c.logo ? { poster: c.logo } : {}) })) }] : [];
 }
 
@@ -74,10 +81,32 @@ async function channelsPatch(want = {}) {
   } catch (e) { log("canales fallaron", e && e.message); return { chFailed: true }; }
 }
 
-// Las constantes del vault solo se pueden pedir desde screen/screenEvent.
-async function activate(state) {
-  const r = await refreshConsts();
-  return r.ok ? { blocked: null, ...(await eventsPatch(state)) } : { blocked: r.code };
+const OPEN_MINT_MS = 8000; // el sign-in del backend no retiene la apertura más que esto
+const RELOAD_LATE_MS = 9000; // más tarde ya no cabe otra carga en la llamada
+const seedsOn = () => { try { return kino.config.get("contributeSeeds") !== false; } catch { return true; } };
+const rawConsts = () => { try { return JSON.stringify(kino.storage.get("oltv:consts")); } catch { return null; } };
+
+/**
+ * Al abrir o reintentar, como Oleada: entra solo (sesión anónima, en games()) con las constantes guardadas si tienen menos de
+ * 24 h, y las pide a la bóveda si faltan, están viejas o la carga falló. A la vez saca el Bearer que necesita la semilla.
+ * La bóveda y la identidad solo responden desde screen/screenEvent.
+ */
+async function activate(state, retry = false) {
+  const t0 = Date.now();
+  const minting = seedsOn() ? mintOnOpen({ force: retry, deadline: t0 + OPEN_MINT_MS }).catch(() => null) : null;
+  const finish = async (out) => { await minting; return out; };
+  const before = rawConsts(), skipVault = !retry && constsFresh();
+  if (!skipVault) {
+    const r = await refreshConsts();
+    if (!r.ok) return finish({ blocked: r.code });
+    if (rawConsts() !== before) resetSession(); // la sesión guardada era de las constantes viejas
+  }
+  let out = await eventsPatch(state);
+  if (out.evFailed && skipVault && Date.now() - t0 <= RELOAD_LATE_MS) {
+    await refreshConsts();
+    if (rawConsts() !== before) { resetSession(); out = await eventsPatch(state); }
+  }
+  return finish({ blocked: null, ...out });
 }
 
 function infoSheet(id, state) {
@@ -98,6 +127,7 @@ export async function screen(/** @type {any} */ c) {
 }
 
 export async function screenEvent(/** @type {any} */ ev) {
+  beginCall();
   const e = ev && typeof ev === "object" ? ev : {};
   const state = e.state || {};
   const raw = e.value != null ? e.value : e.arg;
@@ -106,7 +136,7 @@ export async function screenEvent(/** @type {any} */ ev) {
   switch (e.name) {
     case "open": return { state: await activate(state) };
     case "retry": {
-      const a = await activate(state);
+      const a = await activate(state, true);
       return { state: a.blocked ? a : { ...a, ...(await channelsPatch(ch)) } };
     }
     case "tick": // primero los canales que faltan; después, marcadores cada minuto
