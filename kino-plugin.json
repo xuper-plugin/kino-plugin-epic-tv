@@ -8,7 +8,7 @@
   "description": "Partidos en vivo y canales de deportes.",
   "descriptionEn": "Live matches and sports channels.",
   "author": "xuper-plugin",
-  "discoverable": false,
+  "discoverable": true,
   "categories": [
     "tv"
   ],
