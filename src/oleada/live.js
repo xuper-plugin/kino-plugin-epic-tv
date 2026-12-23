@@ -11,7 +11,7 @@ export const PAGE_SIZE = 50;
 const MAX_PAGES = 6, TTL = 600000;
 const ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
 const str = (x) => (x == null ? "" : String(x));
-const https = (u) => (typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "");
+export const https = (u) => (typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "");
 const fold = (s) => str(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
 
 function posterFrom(list) {
@@ -91,7 +91,7 @@ export function readGame(g, badges = {}) {
 const phase = (e) => (e.live ? 0 : e.over ? 2 : 1);
 export function games() {
   return withAuth(async (sess) => {
-    const list = (await callGet(sess, "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=es")).data?.teamList;
+    const list = (await callGet(sess, "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=en")).data?.teamList;
     const raw = Array.isArray(list) ? list : [];
     let badges = {};
     try { badges = badgesFor(raw.flatMap((g) => [g?.team_a?.teamName, g?.team_b?.teamName])); } catch (_) { /* sin escudos propios */ }
@@ -99,6 +99,11 @@ export function games() {
       .sort((x, y) => phase(x) - phase(y) || (x.t || Infinity) - (y.t || Infinity) || 0);
   });
 }
+
+/** Partidos en juego con canal, uno por canal: [{ id, title, logo }]. Sin partidos en juego, vacío (no se anuncia un próximo como en vivo). */
+export const liveNow = async () => liveOf(await games());
+export const liveOf = (events) => [...new Map(events.filter((e) => e.live && e.ch.length)
+  .map((e) => [e.ch[0][0], { id: e.ch[0][0], title: (e.v ? `${e.l} vs ${e.v}` : e.l) + (e.sl !== undefined ? ` (${e.sl}-${e.sv})` : ""), logo: e.ll || e.vl || "" }]).reverse()).values()].reverse();
 
 function parseQuery(str) {
   let s = String(str == null ? "" : str);

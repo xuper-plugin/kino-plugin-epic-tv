@@ -100,7 +100,7 @@ function crest(key, url, name, size) {
 }
 function heroPage(e) {
   const k = "hero-" + safeKey(e.id);
-  const side = (s, url, name) => ({ type: "Column", key: k + s, flex: 1, gap: 8, crossAxisAlignment: "center", children: [
+  const side2 = (s, url, name) => ({ type: "Column", key: k + s, flex: 1, gap: 8, crossAxisAlignment: "center", children: [
     crest(k + s + "C", url, name, 80),
     { type: "Text", key: k + s + "N", style: "h5", bold: true, maxLines: 2, textAlign: "center", text: name }
   ] });
@@ -113,7 +113,7 @@ function heroPage(e) {
         ...e.liga || e.dep ? [{ type: "Text", key: k + "Lg", style: "label", bold: true, maxLines: 1, flex: 1, text: e.liga || e.dep }] : [],
         ...e.live ? [] : [...e.t ? [{ type: "Text", key: k + "W", style: "label", time: e.t, timeFormat: "relative" }] : []]
       ] },
-      { type: "Row", key: k + "Mid", gap: 8, crossAxisAlignment: "center", children: e.v ? [side("A", e.ll, e.l), middle, side("B", e.vl, e.v)] : [side("A", e.ll, e.l), middle] },
+      { type: "Row", key: k + "Mid", gap: 8, crossAxisAlignment: "center", children: e.v ? [side2("A", e.ll, e.l), middle, side2("B", e.vl, e.v)] : [side2("A", e.ll, e.l), middle] },
       { type: "Row", key: k + "Act", mainAxisAlignment: "end", gap: 8, children: [
         ...e.live && e.ch.length > 1 ? [{ type: "TextButton", key: k + "Ch", ...tw("Otros canales", "Other channels", "labelText"), onPressed: { event: "info", arg: e.id } }] : [],
         { type: "ElevatedButton", key: k + "Go", icon: e.live && e.ch.length ? "play" : "schedule", ...e.live && e.ch.length ? tw("Ver ahora", "Watch now", "labelText") : tw("D\xF3nde verlo", "Where to watch", "labelText"), onPressed: tapFor(e) }
@@ -127,7 +127,7 @@ function heroOf(events) {
 }
 function eventRow(e, showLiga) {
   const k = "ev-" + safeKey(e.id);
-  const team = (s, url, name, score) => ({ type: "Row", key: k + s, gap: 8, crossAxisAlignment: "center", children: [
+  const team2 = (s, url, name, score) => ({ type: "Row", key: k + s, gap: 8, crossAxisAlignment: "center", children: [
     crest(k + s + "C", url, name, 24),
     { type: "Text", key: k + s + "N", style: "p", bold: true, maxLines: 1, flex: 1, text: name || "" },
     ...score !== void 0 ? [{ type: "Text", key: k + s + "S", style: "h5", bold: true, text: score }] : []
@@ -146,7 +146,7 @@ function eventRow(e, showLiga) {
       { type: "Column", key: k + "T", w: 80, crossAxisAlignment: "start", children: [
         e.live ? liveBadge(k + "L", e) : e.over ? small(k + "O", tw("Final", "Final")) : { type: "Text", key: k + "H", style: e.t ? "p" : "caption", bold: true, ...when(e, "clock") }
       ] },
-      { type: "Column", key: k + "M", flex: 1, gap: 8, crossAxisAlignment: "stretch", children: [...showLiga && e.liga ? [small(k + "G", { text: e.liga })] : [], team("A", e.ll, e.l, e.sl), ...e.v ? [team("B", e.vl, e.v, e.sv)] : []] }
+      { type: "Column", key: k + "M", flex: 1, gap: 8, crossAxisAlignment: "stretch", children: [...showLiga && e.liga ? [small(k + "G", { text: e.liga })] : [], team2("A", e.ll, e.l, e.sl), ...e.v ? [team2("B", e.vl, e.v, e.sv)] : []] }
     ]
   };
 }
@@ -369,6 +369,36 @@ async function refreshConsts() {
   }
 }
 
+// src/oleada/badges.js
+var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/media/team/badge/q0o5001599679795.png", "ac milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png", "afc bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/gh5hc31761433174.png", "aj auxerre": "https://r2.thesportsdb.com/images/media/team/badge/lzdtbf1658753355.png", "as monaco": "https://r2.thesportsdb.com/images/media/team/badge/fl2ti01649168915.png", "as roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "alajuelense": "https://r2.thesportsdb.com/images/media/team/badge/zi9ft21707630526.png", "alianza lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "angers": "https://r2.thesportsdb.com/images/media/team/badge/ix6q4w1678808069.png", "arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "fc cologne": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png", "fc motagua": "https://r2.thesportsdb.com/images/media/team/badge/zi6mw31581857175.png", "fiorentina": "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png", "france u17": "https://r2.thesportsdb.com/images/media/team/badge/fa4m5u1788198919.png", "frosinone": "https://r2.thesportsdb.com/images/media/team/badge/a7xa151603170120.png", "fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "guadalajara": "https://r2.thesportsdb.com/images/media/team/badge/qt2hk81757606691.png", "hamburg sv": "https://r2.thesportsdb.com/images/media/team/badge/tvtppt1473453296.png", "independiente santa fe": "https://r2.thesportsdb.com/images/media/team/badge/16vs771629122765.png", "internazionale": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "paris fc": "https://r2.thesportsdb.com/images/media/team/badge/yuvtsy1447594254.png", "parma": "https://r2.thesportsdb.com/images/media/team/badge/6yiaxs1627406063.png", "rb leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "real espa\xF1a": "https://r2.thesportsdb.com/images/media/team/badge/i28zh01589120247.png", "sc freiburg": "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png", "saprissa": "https://r2.thesportsdb.com/images/media/team/badge/tvj33z1707630611.png", "sassuolo": "https://r2.thesportsdb.com/images/media/team/badge/xystvp1448806138.png", "schalke 04": "https://r2.thesportsdb.com/images/media/team/badge/hnci291621593978.png", "senegal u17": "https://r2.thesportsdb.com/images/media/team/badge/wg09dx1731000589.png", "aston villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "atl\xE9tico bucaramanga": "https://r2.thesportsdb.com/images/media/team/badge/rtjs411576157184.png", "bayer leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "bayern munich": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "bologna": "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png", "borussia dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "borussia m\xF6nchengladbach": "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png", "brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "brest": "https://r2.thesportsdb.com/images/media/team/badge/z69be41598797026.png", "brighton & hove albion": "https://r2.thesportsdb.com/images/media/team/badge/zn0x7h1605371909.png", "como": "https://r2.thesportsdb.com/images/media/team/badge/02x81t1627405841.png", "coventry city": "https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png", "cruz azul": "https://r2.thesportsdb.com/images/media/team/badge/wcd2yi1781543370.png", "crystal palace": "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png", "eintracht frankfurt": "https://r2.thesportsdb.com/images/media/team/badge/rurwpy1473453269.png", "everton": "https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png", "fc augsburg": "https://r2.thesportsdb.com/images/media/team/badge/xqyyvq1473453233.png", "ipswich town": "https://r2.thesportsdb.com/images/media/team/badge/mdj1ey1634670785.png", "italy u17": "https://r2.thesportsdb.com/images/media/team/badge/o7tny81731992143.png", "jamaica": "https://r2.thesportsdb.com/images/media/team/badge/v6mk4r1594321722.png", "lens": "https://r2.thesportsdb.com/images/media/team/badge/3pxoum1598797195.png", "lille": "https://r2.thesportsdb.com/images/media/team/badge/txcsg21741597962.png", "liverpool": "https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png", "lorient": "https://r2.thesportsdb.com/images/media/team/badge/sxsttw1473504748.png", "lyon": "https://r2.thesportsdb.com/images/media/team/badge/blk9771656932845.png", "mainz": "https://r2.thesportsdb.com/images/media/team/badge/fhm9v51552134916.png", "mamelodi sundowns": "https://r2.thesportsdb.com/images/media/team/badge/u3md311784744590.png", "manchester city": "https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png", "manchester united": "https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png", "marseille": "https://r2.thesportsdb.com/images/media/team/badge/c6bazh1779212287.png", "napoli": "https://r2.thesportsdb.com/images/media/team/badge/l8qyxv1742982541.png", "sporting san jos\xE9": "https://r2.thesportsdb.com/images/media/team/badge/7wzxlo1606770023.png", "stade rennais": "https://r2.thesportsdb.com/images/media/team/badge/ypturx1473504818.png", "strasbourg": "https://r2.thesportsdb.com/images/media/team/badge/b8k77w1766625501.png", "sunderland": "https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png", "tsg hoffenheim": "https://r2.thesportsdb.com/images/media/team/badge/9hwvb21621593919.png", "torino": "https://r2.thesportsdb.com/images/media/team/badge/xxprty1448806802.png", "toulouse": "https://r2.thesportsdb.com/images/media/team/badge/17eqox1688449282.png", "troyes": "https://r2.thesportsdb.com/images/media/team/badge/sl5kzg1766617559.png", "udinese": "https://r2.thesportsdb.com/images/media/team/badge/vwvstr1448806811.png", "united states": "https://r2.thesportsdb.com/images/media/team/badge/86mluc1731001482.png" };
+
+// src/oleada/teamLogos.js
+var KEY2 = "oltv:badges";
+function store() {
+  const s = globalThis.kino && globalThis.kino.storage;
+  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
+}
+function loadCache() {
+  try {
+    const o = JSON.parse(store()?.get(KEY2) || "{}");
+    return o && typeof o === "object" ? o : {};
+  } catch (_) {
+    return {};
+  }
+}
+function badgesFor(names) {
+  const out = {};
+  try {
+    const cached = loadCache();
+    for (const n of new Set((names || []).filter((x) => typeof x === "string" && x.trim()))) {
+      const norm = n.trim().toLowerCase();
+      out[n] = typeof badges_default[norm] === "string" && badges_default[norm] ? badges_default[norm] : typeof cached[norm] === "string" ? cached[norm] : "";
+    }
+  } catch (_) {
+  }
+  return out;
+}
+
 // node_modules/@noble/hashes/_u64.js
 var fromNumH = (n) => n / 2 ** 32 | 0;
 var fromNumL = (n) => n >>> 0;
@@ -424,8 +454,8 @@ function aoutput(out, instance) {
     throw new RangeError('"output" expected length >= ' + min);
   }
 }
-function createView(arr) {
-  return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+function createView(arr2) {
+  return new DataView(arr2.buffer, arr2.byteOffset, arr2.byteLength);
 }
 var hasHexBuiltin = /* @__PURE__ */ (() => (
   // @ts-ignore
@@ -1661,7 +1691,7 @@ function edwards(params, extraOpts = {}) {
       throw new Error("EdwardsPoint expected");
   }
   const _Point = class _Point {
-    constructor(X, Y, Z, T) {
+    constructor(X, Y, Z, T2) {
       __publicField(this, "X");
       __publicField(this, "Y");
       __publicField(this, "Z");
@@ -1669,7 +1699,7 @@ function edwards(params, extraOpts = {}) {
       this.X = acoord("x", X);
       this.Y = acoord("y", Y);
       this.Z = acoord("z", Z, true);
-      this.T = acoord("t", T);
+      this.T = acoord("t", T2);
       Object.freeze(this);
     }
     static CURVE() {
@@ -1736,7 +1766,7 @@ function edwards(params, extraOpts = {}) {
       const { a, d } = CURVE;
       if (p.is0())
         throw new RangeError("bad point: ZERO");
-      const { X, Y, Z, T } = p;
+      const { X, Y, Z, T: T2 } = p;
       const X2 = Fp.sqr(X);
       const Y2 = Fp.sqr(Y);
       const Z2 = Fp.sqr(Z);
@@ -1747,7 +1777,7 @@ function edwards(params, extraOpts = {}) {
       if (!Fp.eql(left, right))
         throw new RangeError("bad point: equation left != right (1)");
       const XY = Fp.mul(X, Y);
-      const ZT = Fp.mul(Z, T);
+      const ZT = Fp.mul(Z, T2);
       if (!Fp.eql(XY, ZT))
         throw new RangeError("bad point: equation left != right (2)");
     }
@@ -2972,8 +3002,8 @@ var cbc = /* @__PURE__ */ wrapCipher({ blockSize: 16, nonceLength: 16 }, functio
 });
 
 // src/oleada/crypto.js
-function utf8Encode(str2) {
-  const s = String(str2 == null ? "" : str2);
+function utf8Encode(str3) {
+  const s = String(str3 == null ? "" : str3);
   const out = [];
   for (let i = 0; i < s.length; i++) {
     let c = s.charCodeAt(i);
@@ -3083,8 +3113,8 @@ function customB64Encode(bytes) {
   }
   return out;
 }
-function customB64Decode(str2) {
-  let s = str2;
+function customB64Decode(str3) {
+  let s = str3;
   while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
   if (s.length % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
   const REV = rev();
@@ -3128,11 +3158,11 @@ function codesToString(u83) {
   for (let i = 0; i < u83.length; i += 8192) out += String.fromCharCode.apply(null, u83.subarray(i, i + 8192));
   return out;
 }
-function translate(str2, n, table, padTo4) {
+function translate(str3, n, table, padTo4) {
   const pad = padTo4 ? (4 - n % 4) % 4 : 0;
   const out = new Uint8Array(n + pad);
   for (let i = 0; i < n; i++) {
-    const c = str2.charCodeAt(i);
+    const c = str3.charCodeAt(i);
     const v = c < 128 ? table[c] : -1;
     if (v < 0) throw new Error("custom_b64: car\xE1cter fuera de alfabeto");
     out[i] = v;
@@ -3140,12 +3170,12 @@ function translate(str2, n, table, padTo4) {
   out.fill(61, n);
   return codesToString(out);
 }
-function customToStd(str2) {
-  let n = str2.length;
-  while (n > 0 && str2.charCodeAt(n - 1) === 61) n--;
+function customToStd(str3) {
+  let n = str3.length;
+  while (n > 0 && str3.charCodeAt(n - 1) === 61) n--;
   if (n % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
   maps();
-  return translate(str2, n, _toStd, true);
+  return translate(str3, n, _toStd, true);
 }
 function stdToCustom(b64) {
   let n = b64.length;
@@ -3799,13 +3829,13 @@ function log(...args) {
   } catch (_) {
   }
 }
-function store() {
+function store2() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
 }
 var STORE_KEY = "oltv:session";
 function loadStored() {
-  const st = store();
+  const st = store2();
   if (!st) return null;
   try {
     const o = JSON.parse(st.get(STORE_KEY) || "null");
@@ -3821,7 +3851,7 @@ function loadStored() {
   }
 }
 function saveStored(sess) {
-  const st = store();
+  const st = store2();
   if (!st) return;
   try {
     st.set(STORE_KEY, JSON.stringify({
@@ -3979,7 +4009,7 @@ async function doActivate({ fetchImpl } = {}) {
 }
 function resetSession() {
   _cached = null;
-  const st = store();
+  const st = store2();
   if (st && typeof st.remove === "function") {
     try {
       st.remove(STORE_KEY);
@@ -4009,36 +4039,6 @@ async function withAuth(fn, { fetchImpl } = {}) {
   }
 }
 
-// src/oleada/badges.js
-var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/media/team/badge/q0o5001599679795.png", "ac milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png", "afc bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/gh5hc31761433174.png", "aj auxerre": "https://r2.thesportsdb.com/images/media/team/badge/lzdtbf1658753355.png", "as monaco": "https://r2.thesportsdb.com/images/media/team/badge/fl2ti01649168915.png", "as roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "alajuelense": "https://r2.thesportsdb.com/images/media/team/badge/zi9ft21707630526.png", "alianza lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "angers": "https://r2.thesportsdb.com/images/media/team/badge/ix6q4w1678808069.png", "arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "fc cologne": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png", "fc motagua": "https://r2.thesportsdb.com/images/media/team/badge/zi6mw31581857175.png", "fiorentina": "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png", "france u17": "https://r2.thesportsdb.com/images/media/team/badge/fa4m5u1788198919.png", "frosinone": "https://r2.thesportsdb.com/images/media/team/badge/a7xa151603170120.png", "fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "guadalajara": "https://r2.thesportsdb.com/images/media/team/badge/qt2hk81757606691.png", "hamburg sv": "https://r2.thesportsdb.com/images/media/team/badge/tvtppt1473453296.png", "independiente santa fe": "https://r2.thesportsdb.com/images/media/team/badge/16vs771629122765.png", "internazionale": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "paris fc": "https://r2.thesportsdb.com/images/media/team/badge/yuvtsy1447594254.png", "parma": "https://r2.thesportsdb.com/images/media/team/badge/6yiaxs1627406063.png", "rb leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "real espa\xF1a": "https://r2.thesportsdb.com/images/media/team/badge/i28zh01589120247.png", "sc freiburg": "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png", "saprissa": "https://r2.thesportsdb.com/images/media/team/badge/tvj33z1707630611.png", "sassuolo": "https://r2.thesportsdb.com/images/media/team/badge/xystvp1448806138.png", "schalke 04": "https://r2.thesportsdb.com/images/media/team/badge/hnci291621593978.png", "senegal u17": "https://r2.thesportsdb.com/images/media/team/badge/wg09dx1731000589.png", "aston villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "atl\xE9tico bucaramanga": "https://r2.thesportsdb.com/images/media/team/badge/rtjs411576157184.png", "bayer leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "bayern munich": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "bologna": "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png", "borussia dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "borussia m\xF6nchengladbach": "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png", "brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "brest": "https://r2.thesportsdb.com/images/media/team/badge/z69be41598797026.png", "brighton & hove albion": "https://r2.thesportsdb.com/images/media/team/badge/zn0x7h1605371909.png", "como": "https://r2.thesportsdb.com/images/media/team/badge/02x81t1627405841.png", "coventry city": "https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png", "cruz azul": "https://r2.thesportsdb.com/images/media/team/badge/wcd2yi1781543370.png", "crystal palace": "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png", "eintracht frankfurt": "https://r2.thesportsdb.com/images/media/team/badge/rurwpy1473453269.png", "everton": "https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png", "fc augsburg": "https://r2.thesportsdb.com/images/media/team/badge/xqyyvq1473453233.png", "ipswich town": "https://r2.thesportsdb.com/images/media/team/badge/mdj1ey1634670785.png", "italy u17": "https://r2.thesportsdb.com/images/media/team/badge/o7tny81731992143.png", "jamaica": "https://r2.thesportsdb.com/images/media/team/badge/v6mk4r1594321722.png", "lens": "https://r2.thesportsdb.com/images/media/team/badge/3pxoum1598797195.png", "lille": "https://r2.thesportsdb.com/images/media/team/badge/txcsg21741597962.png", "liverpool": "https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png", "lorient": "https://r2.thesportsdb.com/images/media/team/badge/sxsttw1473504748.png", "lyon": "https://r2.thesportsdb.com/images/media/team/badge/blk9771656932845.png", "mainz": "https://r2.thesportsdb.com/images/media/team/badge/fhm9v51552134916.png", "mamelodi sundowns": "https://r2.thesportsdb.com/images/media/team/badge/u3md311784744590.png", "manchester city": "https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png", "manchester united": "https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png", "marseille": "https://r2.thesportsdb.com/images/media/team/badge/c6bazh1779212287.png", "napoli": "https://r2.thesportsdb.com/images/media/team/badge/l8qyxv1742982541.png", "sporting san jos\xE9": "https://r2.thesportsdb.com/images/media/team/badge/7wzxlo1606770023.png", "stade rennais": "https://r2.thesportsdb.com/images/media/team/badge/ypturx1473504818.png", "strasbourg": "https://r2.thesportsdb.com/images/media/team/badge/b8k77w1766625501.png", "sunderland": "https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png", "tsg hoffenheim": "https://r2.thesportsdb.com/images/media/team/badge/9hwvb21621593919.png", "torino": "https://r2.thesportsdb.com/images/media/team/badge/xxprty1448806802.png", "toulouse": "https://r2.thesportsdb.com/images/media/team/badge/17eqox1688449282.png", "troyes": "https://r2.thesportsdb.com/images/media/team/badge/sl5kzg1766617559.png", "udinese": "https://r2.thesportsdb.com/images/media/team/badge/vwvstr1448806811.png", "united states": "https://r2.thesportsdb.com/images/media/team/badge/86mluc1731001482.png" };
-
-// src/oleada/teamLogos.js
-var KEY2 = "oltv:badges";
-function store2() {
-  const s = globalThis.kino && globalThis.kino.storage;
-  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
-}
-function loadCache() {
-  try {
-    const o = JSON.parse(store2()?.get(KEY2) || "{}");
-    return o && typeof o === "object" ? o : {};
-  } catch (_) {
-    return {};
-  }
-}
-function badgesFor(names) {
-  const out = {};
-  try {
-    const cached = loadCache();
-    for (const n of new Set((names || []).filter((x) => typeof x === "string" && x.trim()))) {
-      const norm = n.trim().toLowerCase();
-      out[n] = typeof badges_default[norm] === "string" && badges_default[norm] ? badges_default[norm] : typeof cached[norm] === "string" ? cached[norm] : "";
-    }
-  } catch (_) {
-  }
-  return out;
-}
-
 // src/oleada/live.js
 var SPORTS = [["78832", "Deportes"], ["79085", "NFL PASS"], ["78903", "NBA PASS"], ["79093", "MLB PASS"], ["79084", "Eventos PPV"]];
 var PAGE_SIZE = 50;
@@ -4049,8 +4049,8 @@ var str = (x) => x == null ? "" : String(x);
 var https = (u) => typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "";
 var fold = (s) => str(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
 function posterFrom(list) {
-  const arr = Array.isArray(list) ? list : [];
-  const hit = arr.find((p) => p && p.fileType === "2") || arr.find((p) => p && p.fileType === "icon") || arr[0];
+  const arr2 = Array.isArray(list) ? list : [];
+  const hit = arr2.find((p) => p && p.fileType === "2") || arr2.find((p) => p && p.fileType === "icon") || arr2[0];
   return https(hit && hit.fileUrl);
 }
 function channelPage(columnId, page = 1) {
@@ -4121,7 +4121,7 @@ function readGame(g, badges = {}) {
 var phase = (e) => e.live ? 0 : e.over ? 2 : 1;
 function games() {
   return withAuth(async (sess) => {
-    const list = (await callGet(sess, "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=es")).data?.teamList;
+    const list = (await callGet(sess, "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=en")).data?.teamList;
     const raw = Array.isArray(list) ? list : [];
     let badges = {};
     try {
@@ -4131,8 +4131,10 @@ function games() {
     return raw.map((g) => readGame(g, badges)).filter(Boolean).sort((x, y) => phase(x) - phase(y) || (x.t || Infinity) - (y.t || Infinity) || 0);
   });
 }
-function parseQuery(str2) {
-  let s = String(str2 == null ? "" : str2);
+var liveNow = async () => liveOf(await games());
+var liveOf = (events) => [...new Map(events.filter((e) => e.live && e.ch.length).map((e) => [e.ch[0][0], { id: e.ch[0][0], title: (e.v ? `${e.l} vs ${e.v}` : e.l) + (e.sl !== void 0 ? ` (${e.sl}-${e.sv})` : ""), logo: e.ll || e.vl || "" }]).reverse()).values()].reverse();
+function parseQuery(str3) {
+  let s = String(str3 == null ? "" : str3);
   const q = s.indexOf("?");
   if (q >= 0) s = s.slice(q + 1);
   const out = {};
@@ -4209,6 +4211,149 @@ function safeDecode(s) {
   }
 }
 
+// src/oleada/football.js
+var arr = (x) => Array.isArray(x) ? x : [];
+var str2 = (x) => x == null ? "" : String(x);
+var team = (t) => ({ name: str2(t && t.teamName), alias: str2(t && t.teamAlias), logo: https(str2(t && t.teamLogo)) });
+var get = (sess, path, fetchImpl) => callGet(sess, path, { fetchImpl }).then((r) => r && r.data || {});
+function parseMatch(list, channelCode) {
+  const all = arr(list).filter((x) => x && arr(x.channelInfoList).some((c) => c && c.channelCode === channelCode));
+  const g = all.find((x) => x.gameState === "in") || all.find((x) => x.gameState === "pre") || all[0];
+  if (!g) return null;
+  return {
+    gameId: str2(g.gameId),
+    teamA: team(g.team_a),
+    teamB: team(g.team_b),
+    league: str2(g.matchName),
+    score: str2(g.score),
+    state: str2(g.gameState),
+    logo: https(str2(g.matchLogo))
+  };
+}
+function matchByChannelCode(channelCode, { fetchImpl } = {}) {
+  return withAuth(async (sess) => {
+    const d = await get(sess, "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=en", fetchImpl);
+    return parseMatch(d.teamList, channelCode);
+  }, { fetchImpl });
+}
+var KINDS = { 1: "goal", 2: "yellow", 3: "red", 4: "sub" };
+var minOf = (t) => {
+  const m = /(\d+)(?:'?\s*\+\s*(\d+))?/.exec(str2(t));
+  return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 100 : 0) : 0;
+};
+function parseTimeline(data) {
+  const out = [];
+  for (const side2 of ["a", "b"]) {
+    for (const e of arr(data && data["team_" + side2] && data["team_" + side2].teamEvent)) {
+      const name = str2(e && e.eventName).trim();
+      if (!name) continue;
+      const n = name.toLowerCase();
+      const kind = KINDS[str2(e.eventType)] || (/yellow/.test(n) ? "yellow" : /red card/.test(n) ? "red" : /substitution/.test(n) ? "sub" : /goal/.test(n) ? "goal" : "other");
+      const text = name.replace(/\s+Own Goal\b.*$/i, " (autogol)").replace(/\s+Penalty - Scored$/i, " (penal)").replace(/\s+(Goal( - .*)?|Yellow Card|Red Card|Substituti\w*)$/i, "");
+      out.push({ min: minOf(e.eventTime), time: str2(e.eventTime), team: side2, kind, text });
+    }
+  }
+  return out.sort((x, y) => x.min - y.min);
+}
+var player = (p) => ({ name: str2(p && p.name), number: str2(p && p.number) });
+var side = (t) => ({
+  squad: str2(t && t.squad),
+  goalkeeper: t && t.goalkeeper && t.goalkeeper.name ? player(t.goalkeeper) : null,
+  players: arr(t && t.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
+});
+var parseLineUps = (data) => ({ a: side(data && data.team_a), b: side(data && data.team_b) });
+var timeline = (gameId, { fetchImpl } = {}) => withAuth(async (sess) => parseTimeline(await get(sess, "epg/v2/getTeamEvent?gameId=" + encodeURIComponent(gameId), fetchImpl)), { fetchImpl });
+var lineUps = (gameId, { fetchImpl } = {}) => withAuth(async (sess) => parseLineUps(await get(sess, "epg/v2/getLineUps?gameId=" + encodeURIComponent(gameId), fetchImpl)), { fetchImpl });
+
+// src/panel.js
+var TABS2 = [
+  { id: "crono", label: "Cronolog\xEDa", labelEn: "Timeline" },
+  { id: "form", label: "Alineaciones", labelEn: "Line-ups" }
+];
+var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
+var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING", "muted"], post: ["FINALIZADO", "FULL TIME", "muted"] };
+var tname = (t) => t.name || t.alias || "?";
+var T = (text, textEn, extra) => ({ type: "Text", text, ...textEn != null ? { textEn } : {}, ...extra });
+var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
+function headerNode(m, bg = {}) {
+  const [es, en, col] = STATE[m.state] || ["", "", "muted"];
+  const score = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
+  const teamCol = (team2) => ({ type: "Column", weight: 5, align: "center", gap: 8, children: [
+    logoNode(bg[team2.name] || team2.logo, team2.name),
+    T(tname(team2), null, { bold: true, maxLines: 2, textAlign: "center" })
+  ] });
+  return { type: "Column", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
+    { type: "Row", justify: "spaceBetween", align: "center", gap: 8, children: [
+      T(m.league || "Partido", m.league || "Match", { style: "h4", bold: true, maxLines: 1, weight: 1 }),
+      ...es ? [{ type: "Badge", text: es, textEn: en, color: col }] : []
+    ] },
+    { type: "Row", align: "center", children: [
+      teamCol(m.teamA),
+      { type: "Column", weight: 4, align: "center", children: [T(score, null, { style: "h4", bold: true, color: "primary" })] },
+      teamCol(m.teamB)
+    ] }
+  ] };
+}
+function timelineNodes(m, tl) {
+  const sideName = (e) => e.team === "a" ? m.teamA.alias || m.teamA.name : m.teamB.alias || m.teamB.name;
+  return tl.map((e) => ({ type: "Row", gap: 8, align: "center", children: [
+    T(ICON[e.kind] || "\u2022", null, {}),
+    T(e.time, null, { bold: true, color: "muted", width: 48 }),
+    T(e.text, null, { weight: 1, maxLines: 2 }),
+    T(sideName(e), null, { color: "muted", maxLines: 1 })
+  ] }));
+}
+function lineupNodes(m, lu) {
+  const teamCol = (k) => {
+    const team2 = lu[k], info = k === "a" ? m.teamA : m.teamB;
+    const list = [...team2.goalkeeper ? [team2.goalkeeper] : [], ...team2.players.filter((p) => !(team2.goalkeeper && p.name === team2.goalkeeper.name))];
+    if (!list.length) return null;
+    return { type: "Column", weight: 1, gap: 8, align: "start", children: [
+      T(tname(info) + (team2.squad ? "  " + team2.squad : ""), null, { style: "h4", bold: true, maxLines: 1 }),
+      ...list.map((p) => ({ type: "Row", gap: 8, children: [
+        T((p.number || "").padStart(2), null, { color: "primary", bold: true, width: 32 }),
+        T(p.name, null, { weight: 1, maxLines: 1 })
+      ] }))
+    ] };
+  };
+  const cols = ["a", "b"].map(teamCol).filter(Boolean);
+  return cols.length ? [{ type: "Row", gap: 16, align: "start", children: cols }] : [];
+}
+async function livePanel(channelCode, title, tabWanted, features) {
+  const base = { title, titleEn: title };
+  let m = null;
+  try {
+    m = channelCode ? await matchByChannelCode(channelCode) : null;
+  } catch (_) {
+  }
+  if (!m) return { ...base, elements: [] };
+  if (!(features || []).includes("screen")) {
+    return { ...base, elements: [{ type: "status", text: `${tname(m.teamA)}  ${m.score || "vs"}  ${tname(m.teamB)}` }] };
+  }
+  let bg = {};
+  try {
+    bg = badgesFor([m.teamA.name, m.teamB.name]);
+  } catch (_) {
+  }
+  const tab = TABS2.some((t) => t.id === tabWanted) ? tabWanted : "crono";
+  let body = [];
+  try {
+    if (tab === "form") body = lineupNodes(m, await lineUps(m.gameId));
+    else body = timelineNodes(m, await timeline(m.gameId));
+  } catch (_) {
+  }
+  if (!body.length) body = [T("Sin datos por ahora", "No data yet", { color: "muted" })];
+  return {
+    ...base,
+    format: "screen",
+    accent: "#3A5BFF",
+    tabs: TABS2,
+    tab,
+    ...m.state === "in" ? { refreshMs: 15e3 } : {},
+    root: { type: "Column", gap: 16, align: "stretch", children: [headerNode(m, bg), ...body] }
+  };
+}
+
 // src/oleada/sign-o3.js
 var S = [
   7,
@@ -4283,11 +4428,11 @@ function sign_o3(token, ms, o3) {
   for (let i = 0; i < 64; i++) {
     G.push(i < 16 ? o3.round1[i] : i < 32 ? (5 * i + 1) % 16 : i < 48 ? (3 * i + 5) % 16 : 7 * i % 16);
   }
-  const str2 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
-  const length = str2.length + SALT.length;
+  const str3 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
+  const length = str3.length + SALT.length;
   const padded = new Uint8Array(Math.ceil((length + 9) / 64) * 64);
-  for (let i = 0; i < str2.length; i++) padded[i] = str2.charCodeAt(i) & 255;
-  padded.set(SALT, str2.length);
+  for (let i = 0; i < str3.length; i++) padded[i] = str3.charCodeAt(i) & 255;
+  padded.set(SALT, str3.length);
   padded[length] = 128;
   const dv = new DataView(padded.buffer);
   dv.setUint32(padded.length - 8, length * 8 >>> 0, true);
@@ -4343,8 +4488,18 @@ var log2 = (...a) => {
 var slim = (c) => [c.id, c.title, c.logo];
 var channelItem = (c, categoryId) => ({ id: c.id, title: c.title, ref: liveRef(c.id), ...c.logo ? { logo: c.logo } : {}, ...categoryId ? { categoryId } : {} });
 var needOpen = () => kino.error("auth_required", "Abre Epic+ TV una vez para activarlo");
-async function home() {
+var NOW = { id: "epg-now", title: "\u26BD En vivo ahora", titleEn: "\u26BD Live now" };
+var nowOrNone = () => liveNow().catch((e) => {
+  log2("epg fall\xF3", e && e.message);
   return [];
+});
+async function home() {
+  if (!hasConsts()) return [];
+  const live = await nowOrNone();
+  return live.length ? [{ ...NOW, items: live.slice(0, 15).map((c) => ({ id: c.id, ref: liveRef(c.id), title: c.title, kind: "live", ...c.logo ? { poster: c.logo } : {} })) }] : [];
+}
+async function panel(ctx = {}) {
+  return livePanel(decodeRef(ctx.ref).channelCode, ctx.title || "Epic+ TV", ctx.tab, ctx.features);
 }
 async function resolve2(ref) {
   if (!hasConsts()) throw needOpen();
@@ -4357,11 +4512,14 @@ async function resolve2(ref) {
   }
 }
 async function liveCategories() {
-  return hasConsts() ? SPORTS.map(([id, title]) => ({ id, title, genre: "deportes" })) : [];
+  if (!hasConsts()) return [];
+  const live = await nowOrNone();
+  return [...live.length ? [{ ...NOW, genre: "deportes" }] : [], ...SPORTS.map(([id, title]) => ({ id, title, genre: "deportes" }))];
 }
 async function liveChannels(arg) {
   if (!hasConsts()) return { items: [], next: null };
   const cat = arg && arg.categoryId || SPORTS[0][0];
+  if (cat === NOW.id) return { items: (await liveNow()).map((c) => channelItem(c, cat)), next: null };
   const page = Math.max(1, Number(arg && arg.cursor) || 1);
   const r = await channelPage(cat, page);
   return { items: r.items.map((c) => channelItem(c, cat)), next: r.more ? String(page + 1) : null };
@@ -4461,6 +4619,7 @@ export {
   liveCategories,
   liveChannels,
   liveSearch,
+  panel,
   resolve2 as resolve,
   screen,
   screenEvent,

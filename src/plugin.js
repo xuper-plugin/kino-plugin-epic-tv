@@ -2,8 +2,9 @@
 // Epic+ TV: canales deportivos y partidos en vivo. Motor de Oleada (src/oleada), pantalla propia (src/ui.js).
 import { mainView, tw, label, small, when, teams, liveBadge, playChannel } from "./ui.js";
 import { refreshConsts, hasConsts } from "./oleada/consts.js";
-import { liveRef } from "./oleada/refs.js";
-import { SPORTS, channelPage, searchChannels, games, resolve as resolveLive } from "./oleada/live.js";
+import { liveRef, decodeRef } from "./oleada/refs.js";
+import { livePanel } from "./panel.js";
+import { SPORTS, channelPage, searchChannels, games, liveNow, resolve as resolveLive } from "./oleada/live.js";
 
 export { sign } from "./oleada/sign-o3.js";
 
@@ -12,7 +13,20 @@ const slim = (c) => [c.id, c.title, c.logo];
 const channelItem = (c, categoryId) => ({ id: c.id, title: c.title, ref: liveRef(c.id), ...(c.logo ? { logo: c.logo } : {}), ...(categoryId ? { categoryId } : {}) });
 const needOpen = () => kino.error("auth_required", "Abre Epic+ TV una vez para activarlo");
 
-export async function home() { return []; }
+const NOW = { id: "epg-now", title: "⚽ En vivo ahora", titleEn: "⚽ Live now" };
+// El EPG es un extra: si falla, el Inicio y las categorías salen sin los partidos.
+const nowOrNone = () => liveNow().catch((e) => { log("epg falló", e && e.message); return []; });
+
+/** Fila "En vivo ahora" en el Inicio de Kino, solo con partidos en juego. */
+export async function home() {
+  if (!hasConsts()) return [];
+  const live = await nowOrNone();
+  return live.length ? [{ ...NOW, items: live.slice(0, 15).map((c) => ({ id: c.id, ref: liveRef(c.id), title: c.title, kind: "live", ...(c.logo ? { poster: c.logo } : {}) })) }] : [];
+}
+
+export async function panel(/** @type {any} */ ctx = {}) {
+  return livePanel(decodeRef(ctx.ref).channelCode, ctx.title || "Epic+ TV", ctx.tab, ctx.features);
+}
 
 export async function resolve(/** @type {string} */ ref) {
   if (!hasConsts()) throw needOpen();
@@ -24,11 +38,14 @@ export async function resolve(/** @type {string} */ ref) {
 }
 
 export async function liveCategories() {
-  return hasConsts() ? SPORTS.map(([id, title]) => ({ id, title, genre: "deportes" })) : [];
+  if (!hasConsts()) return [];
+  const live = await nowOrNone();
+  return [...(live.length ? [{ ...NOW, genre: "deportes" }] : []), ...SPORTS.map(([id, title]) => ({ id, title, genre: "deportes" }))];
 }
 export async function liveChannels(/** @type {any} */ arg) {
   if (!hasConsts()) return { items: [], next: null };
   const cat = (arg && arg.categoryId) || SPORTS[0][0];
+  if (cat === NOW.id) return { items: (await liveNow()).map((c) => channelItem(c, cat)), next: null };
   const page = Math.max(1, Number(arg && arg.cursor) || 1);
   const r = await channelPage(cat, page);
   return { items: r.items.map((c) => channelItem(c, cat)), next: r.more ? String(page + 1) : null };

@@ -1,7 +1,7 @@
 {
   "id": "epic-tv",
   "name": "Epic+ TV",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -57,6 +57,11 @@
   },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "72da8682f7398c9e4c9beff5605459a9a1d0f48645b00b8665e4653fd1df947dd6f9efd356231a8a754f97eef9271228ded49f55b2eb767a1db9de4ae4b38b05"
+    "value": "119264a8d775a0b0ad663ac1cfab313de8bc730f77e50e326cb2354f702af5158f9cb77890801f010c0d86eccf63d17dfd29e387171319685fa66d21996a810e"
+  },
+  "panel": {
+    "label": "Partido",
+    "labelEn": "Match",
+    "icon": "sports"
   }
 }
